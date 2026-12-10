@@ -62,6 +62,7 @@ class StructureLoaderTest {
       assertEquals(MappingStatus.ALIGNED, structures.mapping(3).status());
       assertEquals(List.of("missing", "broken"), structures.proteinsWithoutStructure());
       assertEquals(4, structures.mappings().size());
+      assertEquals(2, structures.usableCount());
     }
 
     @Test
@@ -88,6 +89,15 @@ class StructureLoaderTest {
       assertEquals(MappingStatus.UNVERIFIED, structures.mapping(0).status());
       assertEquals(MappingStatus.UNVERIFIED, structures.mapping(3).status());
     }
+  }
+
+  @Test
+  @DisplayName("given inconsistent PDB numbering, when loading, then the structure is invalid")
+  void givenWrongNumbers_whenLoading_thenStructureIsInvalid() throws IOException {
+    Files.writeString(directory.resolve("good_idx.csv"), "2,3,4,5,6");
+    ProteinStructures structures = loader.load(proteins, directory, Optional.of(directory));
+    assertEquals(MappingStatus.INVALID_FILES, structures.mapping(0).status());
+    assertEquals(1, structures.usableCount());
   }
 
   @Nested

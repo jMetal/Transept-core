@@ -61,6 +61,10 @@ class StructureIoTest {
           "0,1\\n1,0|2,1", // decreasing numbers
           "0,1\\n1,0|0,1", // non-positive number
           "0,x\\nx,0|1,2", // not a number
+          "0,NaN\\nNaN,0|1,2",
+          "0,Infinity\\nInfinity,0|1,2",
+          "0,-1\\n-1,0|1,2",
+          "NaN,1\\n1,0|1,2",
           "0,1\\n1,0|1,b", // not an integer
           "' '|1" // empty matrix
         })
