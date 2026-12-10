@@ -6,6 +6,10 @@ All notable changes to Transept core are recorded here. The format follows
 
 ## [Unreleased]
 
+- Reject non-finite or negative distances, inconsistent PDB residue indices, insufficient usable
+  structures, and seeds without comparable structural contacts before optimization.
+- Validate an optional reference before a run; report structural and TM structural coverage.
+
 ## [0.9] - 2026-11-27
 
 First release.

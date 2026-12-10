@@ -14,6 +14,14 @@ counts over all pairs divided by the sum of the maxima, in [0, 1]. It measures h
 alignment aligns, not whether it aligns the right residues, and complements the lDDT, which is a
 mean over the aligned residues and ignores how many there are.
 
+### Structural mapping coverage
+
+Structural coverage is mapped residues divided by all residues of a protein. TM structural
+coverage is mapped transmembrane residues divided by all its transmembrane residues (undefined
+when it has none). Neither is the aligned-pair coverage objective. A run requires at least two
+usable mapped structures and at least one seed with a comparable local distance under the
+configured lDDT cutoff. These checks do not establish biological homology.
+
 ## Comparison with a reference alignment
 
 `org.transept.evaluation` compares an alignment with the GPCRdb reference alignment of the
