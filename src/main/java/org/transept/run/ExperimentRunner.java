@@ -181,12 +181,28 @@ public final class ExperimentRunner {
 
   private static List<Map<String, Object>> structureReport(Experiment experiment) {
     List<Map<String, Object>> report = new ArrayList<>();
-    for (StructureMapping mapping : experiment.structures().mappings()) {
+    for (int index = 0; index < experiment.structures().size(); index++) {
+      StructureMapping mapping = experiment.structures().mapping(index);
+      final var protein = experiment.problem().proteins().get(index);
       Map<String, Object> entry = new LinkedHashMap<>();
       entry.put("protein", mapping.proteinId());
       entry.put("status", mapping.status());
       entry.put("identity", mapping.identity());
       entry.put("coverage", mapping.coverage());
+      entry.put("structuralCoverage", mapping.coverage());
+      int tmResidues = 0;
+      int mappedTmResidues = 0;
+      for (int residue = 0; residue < protein.length(); residue++) {
+        if (protein.isTransmembrane(residue)) {
+          tmResidues++;
+          if (mapping.status().isUsable()
+              && experiment.structures().structureIndex(index, residue) >= 0) {
+            mappedTmResidues++;
+          }
+        }
+      }
+      entry.put("tmStructuralCoverage",
+          tmResidues == 0 ? null : mappedTmResidues / (double) tmResidues);
       entry.put("detail", mapping.detail());
       report.add(entry);
     }
