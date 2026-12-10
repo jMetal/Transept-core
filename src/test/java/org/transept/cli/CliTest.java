@@ -260,7 +260,7 @@ class CliTest {
 
     @Test
     @DisplayName("given a small budget, when running, then results are written and status is 0")
-    void givenSmallBudget_whenRunning_thenResultsAreWritten() {
+    void givenSmallBudget_whenRunning_thenResultsAreWritten() throws IOException {
       // Act
       int status = TranseptCli.execute(runArguments("run1", "left,right,true"));
 
@@ -268,7 +268,10 @@ class CliTest {
       Path runDirectory = outputRoot.resolve("ejecuciones/synthetic/run1");
       assertEquals(0, status);
       assertTrue(Files.isRegularFile(runDirectory.resolve("FUN.csv")));
-      assertTrue(Files.isRegularFile(runDirectory.resolve("metadata.json")));
+      String metadata = Files.readString(runDirectory.resolve("metadata.json"));
+      assertTrue(metadata.contains("\"datasetRevision\""), metadata);
+      assertTrue(metadata.contains("\"format\":\"transept-dataset-v1\""), metadata);
+      assertTrue(metadata.contains("\"reference\":\"-\""), metadata);
     }
 
     @Test
