@@ -8,6 +8,8 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import org.transept.algorithm.AlgorithmConfiguration;
 import org.transept.algorithm.AlgorithmType;
@@ -194,6 +196,12 @@ public final class RunCommand implements Callable<Integer> {
       description = "Evaluations between progress records. Default: ${DEFAULT-VALUE}.")
   int progressInterval;
 
+  @Option(names = "--dataset-id", description = "Persistent dataset UUID for provenance.")
+  UUID datasetId;
+
+  @Option(names = "--internal-seeds-directory", description = "Directory of prepared seeds.")
+  Path internalSeedsDirectory;
+
   @Override
   public Integer call() throws IOException {
     Path runDirectory = outputRoot.resolve("ejecuciones").resolve(dataset).resolve(runId);
@@ -229,8 +237,10 @@ public final class RunCommand implements Callable<Integer> {
               progressInterval,
               objectives,
               repairSeeds,
-              InternalSeedStore.directory(outputRoot, dataset));
-      RunSummary summary = new ExperimentRunner().run(configuration);
+              internalSeedsDirectory == null
+                  ? InternalSeedStore.directory(outputRoot, dataset) : internalSeedsDirectory);
+      RunSummary summary =
+          new ExperimentRunner().run(configuration, Optional.ofNullable(datasetId));
       System.out.println(
           "Run finished: " + summary.evaluations() + " evaluations, " + summary.frontSize()
               + " solutions in " + summary.runDirectory());

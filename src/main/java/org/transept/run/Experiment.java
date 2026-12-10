@@ -31,9 +31,11 @@ import org.transept.structure.StructureLoader;
  * @param problem problem with the configured objectives
  * @param structures structures and mapping report of every protein
  * @param seeds seed alignments, in the configured order
+ * @param datasetRevision content revision of the common dataset inputs
  */
 public record Experiment(
-    StructuralMsaProblem problem, ProteinStructures structures, List<SeedAlignment> seeds) {
+    StructuralMsaProblem problem, ProteinStructures structures, List<SeedAlignment> seeds,
+    DatasetRevision datasetRevision) {
 
   private static final Logger LOGGER = Logger.getLogger(Experiment.class.getName());
 
@@ -67,7 +69,9 @@ public record Experiment(
    */
   public static Experiment load(RunConfiguration configuration) throws IOException {
     requireFile(configuration.topologyFile(), "topology file");
+    final String topologyHash = sha256(configuration.topologyFile());
     ProteinSet proteins = new ThreeLineTopologyReader().read(configuration.topologyFile());
+    final DatasetRevision revision = DatasetRevision.read(configuration, proteins);
     Path pdbDirectory = configuration.pdbDirectory();
     ProteinStructures structures =
         new StructureLoader(configuration.mappingPolicy())
@@ -93,7 +97,11 @@ public record Experiment(
             configuration
                 .objectives()
                 .create(proteins, structures, configuration.lddtCutoff()));
-    return new Experiment(problem, structures, seeds);
+    if (!topologyHash.equals(revision.files().get("topology"))
+        || !revision.equals(DatasetRevision.read(configuration, proteins))) {
+      throw new InvalidInputFileException("Dataset inputs changed while loading the experiment");
+    }
+    return new Experiment(problem, structures, seeds, revision);
   }
 
   private static void validateReference(RunConfiguration configuration, ProteinSet proteins)
@@ -127,9 +135,13 @@ public record Experiment(
                       new InvalidInputFileException(
                           "No unique seed alignment of '" + method + "' in "
                               + configuration.precomputedDirectory()));
-      seeds.add(
-          seed(
-              method, file, reader.read(file, proteins), "file", configuration.repairSeeds()));
+      String expectedHash = sha256(file);
+      SeedAlignment loaded =
+          seed(method, file, reader.read(file, proteins), "file", configuration.repairSeeds());
+      if (!expectedHash.equals(loaded.sha256())) {
+        throw new InvalidInputFileException("Seed changed while loading: " + file);
+      }
+      seeds.add(loaded);
     }
     return List.copyOf(seeds);
   }

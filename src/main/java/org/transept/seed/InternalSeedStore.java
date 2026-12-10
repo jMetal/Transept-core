@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -94,11 +95,25 @@ public final class InternalSeedStore {
     FastaAlignmentWriter writer = new FastaAlignmentWriter();
     for (InternalSeeds.Seed seed : seeds) {
       String name = seed.method() + "_" + dataset + ".fasta";
-      writer.write(seed.alignment(), directory.resolve(name));
-      manifest.append("seed\t").append(seed.method()).append('\t').append(name).append('\t')
-          .append(sha256(directory.resolve(name))).append('\n');
+      Path temporary = Files.createTempFile(directory, "seed-", ".tmp");
+      try {
+        writer.write(seed.alignment(), temporary);
+        manifest.append("seed\t").append(seed.method()).append('\t').append(name).append('\t')
+            .append(sha256(temporary)).append('\n');
+        Files.move(temporary, directory.resolve(name),
+            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      } finally {
+        Files.deleteIfExists(temporary);
+      }
     }
-    Files.writeString(directory.resolve(MANIFEST), manifest, StandardCharsets.UTF_8);
+    Path temporary = Files.createTempFile(directory, "manifest-", ".tmp");
+    try {
+      Files.writeString(temporary, manifest, StandardCharsets.UTF_8);
+      Files.move(temporary, directory.resolve(MANIFEST),
+          StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    } finally {
+      Files.deleteIfExists(temporary);
+    }
   }
 
   /**

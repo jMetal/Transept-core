@@ -2,6 +2,7 @@ package org.transept.run;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -11,6 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import org.transept.algorithm.AlgorithmFactory;
 import org.transept.algorithm.SearchRun;
 import org.transept.algorithm.StopRequest;
@@ -70,12 +73,22 @@ public final class ExperimentRunner {
    * @throws RunDirectoryExistsException if the run directory already exists
    */
   public RunSummary run(RunConfiguration configuration) throws IOException {
+    return run(configuration, Optional.empty());
+  }
+
+  /** Runs an experiment with the dataset identity supplied by its repository. */
+  public RunSummary run(RunConfiguration configuration, Optional<UUID> datasetId)
+      throws IOException {
     Path directory = configuration.runDirectory();
-    if (Files.exists(directory)) {
+    Files.createDirectories(directory.toAbsolutePath().getParent());
+    try {
+      Files.createDirectory(directory);
+    } catch (FileAlreadyExistsException exception) {
       throw new RunDirectoryExistsException(directory);
     }
-    Files.createDirectories(directory);
-    write(directory.resolve("config.json"), Json.write(configuration.toMap()) + "\n");
+    Map<String, Object> config = configuration.toMap();
+    datasetId.ifPresent(id -> config.put("datasetId", id.toString()));
+    write(directory.resolve("config.json"), Json.write(config) + "\n");
     write(directory.resolve("seed.txt"), configuration.randomSeed() + System.lineSeparator());
     final Instant start = Instant.now();
 
@@ -103,6 +116,7 @@ public final class ExperimentRunner {
     writeRuntime(directory, runtime, search.evaluations());
     RunSummary summary = new RunSummary(directory, search.evaluations(), runtime, front.size());
     Map<String, Object> metadata = metadata(experiment, configuration, search, summary, start);
+    datasetId.ifPresent(id -> metadata.put("datasetId", id.toString()));
     // Stopped by the user: the budget was not spent, and the run cannot be repeated exactly
     metadata.put("stoppedByUser", stop.wasRequested());
     write(directory.resolve("metadata.json"), Json.write(metadata) + "\n");
@@ -156,6 +170,7 @@ public final class ExperimentRunner {
     metadata.put(
         "objectives",
         experiment.problem().objectives().stream().map(Objective::name).toList());
+    metadata.put("datasetRevision", experiment.datasetRevision().toMap());
     metadata.put("seeds", seedProvenance(experiment));
     metadata.put("structures", structureReport(experiment));
     metadata.put("proteinsWithoutStructure", experiment.structures().proteinsWithoutStructure());
