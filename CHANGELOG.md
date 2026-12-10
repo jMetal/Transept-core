@@ -48,7 +48,7 @@ in the tag `legacy-v1.0`, which reproduces its earlier results.
 - Seed alignments are given explicitly with `--seeds` and recorded, instead of reading every file of
   a folder.
 - The initial population holds distinct seeds and distinct crossover children, of the exact size.
-- Java 21 and jMetal 7.11; Google Java Style and 80 % line coverage are checked by `mvn verify`.
+- Java 21, jMetal 8.0.1 and Evolver 3.0; Google Java Style and 80 % line coverage are checked by `mvn verify`.
 
 ### Fixed
 

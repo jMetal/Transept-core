@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Transept core is the engine of [Transept](https://github.com/jMetal/Transept): a Java 21 command
-line (picocli, jMetal 7.11, Evolver 2.6) that aligns transmembrane proteins with multiobjective
+line (picocli, jMetal 8.0.1, Evolver 3.0) that aligns transmembrane proteins with multiobjective
 evolutionary algorithms, guided by their topology and AlphaFold2 structures. The Transept graphical
 interface (Streamlit, separate repository) drives it only through its commands and output files,
 so those are a contract between the two projects.

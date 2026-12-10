@@ -38,7 +38,7 @@ The result is `target/transept-core-1.0-SNAPSHOT-jar-with-dependencies.jar`, a s
 dependency. `mvn clean verify` also runs the tests (a few minutes).
 
 Maven downloads every dependency from Maven Central the first time, including
-[jMetal](https://github.com/jMetal/jMetal) 7.11 and [Evolver](https://github.com/jMetal/Evolver)
+[jMetal](https://github.com/jMetal/jMetal) 8.0.1 and [Evolver](https://github.com/jMetal/Evolver)
 2.6, so the first build takes longer.
 
 ## Step 3: the dataset

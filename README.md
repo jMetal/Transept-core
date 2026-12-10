@@ -67,7 +67,7 @@ explains every step and file.
 
 ### Building from source
 
-Requirements: Java 21 and Maven 3.9+. Every dependency (jMetal 7.11, Evolver 2.6, BioJava,
+Requirements: Java 21 and Maven 3.9+. Every dependency (jMetal 8.0.1, Evolver 3.0, BioJava,
 picocli) is downloaded from Maven Central.
 
 ```bash

@@ -94,15 +94,15 @@ it runs in a few seconds. Tests use a generated dataset (`testing.SyntheticDatas
 
 ## 5. Conventions
 
-- Follow `JAVA_CODING_GUIDELINES.md`. Platform: Java 21, jMetal 7.11, JUnit 6 (Jupiter) +
+- Follow `JAVA_CODING_GUIDELINES.md`. Platform: Java 21, jMetal 8.0.1, JUnit 6 (Jupiter) +
   Mockito (`mock`/`when`/`verify` only), unit tests `*Test` (surefire) and integration tests
   `*IT` (failsafe, `mvn verify`).
 - Checkstyle (Google style) and JaCoCo (>= 80 % line coverage) are enforced on
   `org.transept`; `config/checkstyle/suppressions.xml` allows the `IT` suffix.
-- The build uses **jMetal 7.11**, from Maven Central: it is the first version whose SMS-EMOA,
+- The build uses **jMetal 8.0.1**, from Maven Central (7.11 is the first version whose SMS-EMOA,
   MOEA/D and PAES builders and asynchronous genetic algorithms (`jmetal-parallel`) accept a given
-  initial population or solution.
-- NSGA-II, SPEA2 and the GA are built with **Evolver 2.6** (`org.uma.jmetal:Evolver`, GPL-3,
+  initial population or solution).
+- NSGA-II, SPEA2 and the GA are built with **Evolver 3.0** (`org.uma.jmetal:Evolver`, GPL-3,
   from Maven Central). Their parameter spaces (`MSA*.yaml`) and default configurations (`MSA*Default.txt`) are
   part of the public API (the Transept interface reads them from the JAR).
 - Follow `GIT_GUIDELINES.md`: Conventional Commits, one logical change per commit, never mix
