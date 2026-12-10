@@ -39,6 +39,8 @@ java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
 | --- | --- | --- |
 | `--data-root` | (required) | `GPCRdb` directory of the [dataset repository](https://github.com/TM-M2StructAlign/Dataset_Structural_GPCRs) |
 | `--dataset` | (required) | Dataset name, e.g. `classF` or `classA_001_19` |
+| `--dataset-id` | (none) | Persistent UUID assigned by a dataset registry, saved in run provenance |
+| `--internal-seeds-directory` | `<output-root>/internal_seeds/<dataset>` | Directory containing a prepared seed manifest and FASTA files. The engine verifies their compatibility before reuse |
 | `--seeds` | `internal` | Seed alignments of the initial population, comma-separated: `internal` (up to 10 alignments computed by the tool with BioJava's progressive aligner, see the `seeds` command) and/or tools whose `precomputed/<dataset>/<tool>_<dataset>.fasta` exist |
 | `--repair-seeds`, `--no-repair-seeds` | on | Move the gaps that split a transmembrane helix out of every seed before the search. The operators never create such gaps, so no alignment of the front has one. `--no-repair-seeds` keeps the gaps of the precomputed alignments; the internal seeds are always repaired |
 | `--output-root` | (required) | Root of the results tree |
@@ -137,6 +139,10 @@ java -jar target/transept-core-0.9-jar-with-dependencies.jar seeds \
 | --- | --- | --- |
 | `--data-root`, `--datasets`, `--output-root` | (required) | As in `run`; the seeds go to `<output-root>/internal_seeds/<dataset>/` |
 | `--count` | 10 | Distinct seeds per dataset, at most 10 |
+
+When repositories contain a dataset with the same name, prepare seeds in separate output roots.
+If a run uses a different output root, pass the prepared dataset's directory with
+`run --internal-seeds-directory`.
 
 The directory holds the alignments and `manifest.tsv`, with the fingerprint of the proteins
 (identifiers, residues, topology) and the SHA-256 of every file. A run uses the stored seeds only

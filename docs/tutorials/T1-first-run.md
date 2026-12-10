@@ -97,7 +97,7 @@ results/ejecuciones/classF/first/
 ├── ...
 ├── MSASol19.fasta
 ├── config.json        configuration of the run
-├── metadata.json      provenance: commit, seeds, structures
+├── metadata.json      provenance: commit, dataset revision, seeds, structures
 ├── progress.jsonl     progress of the search
 ├── runtime.csv        running time
 └── seed.txt           random seed
@@ -146,6 +146,10 @@ It can be followed while a long run is active (`tail -f`):
 The [output reference](../reference/outputs.md) describes every field.
 
 ## Step 6: repeat a run exactly
+
+Use the same engine build and input files. Compare `datasetRevision.sha256` in the two
+metadata files to verify the dataset inputs. Compare the hashes under `seeds` to verify the
+selected seed files.
 
 The same options and the same seed give the same result, bit for bit:
 

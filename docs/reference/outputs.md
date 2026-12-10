@@ -40,7 +40,8 @@ Every option of the run, with defaults resolved, for example
 `"mutationType":"TM_SAFE_GAP_SHIFT"`, `"mutationProbability":0.2` and `"lddtCutoff":15.0`.
 `configuration` is the configuration string given by the user (empty if none), and the stopping
 condition is `maxEvaluations` or `maxTimeSeconds` (the other one is `null`). Together with
-the dataset version and the git commit of `metadata.json`, it is enough to repeat the run.
+the original inputs and build described in `metadata.json`, it records the information needed to
+repeat a run. When supplied, `datasetId` records the registry UUID.
 
 ### `metadata.json`
 
@@ -52,6 +53,8 @@ the dataset version and the git commit of `metadata.json`, it is enough to repea
 | `startedAt`, `finishedAt`, `runtimeMs`, `evaluations`, `frontSize` | Timing and size of the result |
 | `stoppedByUser` | `true` if the run was stopped early with a `STOP` file ([cli](cli.md#stopping-a-run-early)): `evaluations` is then below the budget, and the run cannot be repeated exactly |
 | `objectives` | Objective names, in the order of `FUN.csv` |
+| `datasetId` | Optional persistent UUID supplied by the caller |
+| `datasetRevision` | Dataset input content revision with a format name, SHA-256 digest and per-role file hashes |
 | `seeds` | For every seed: `method` (`internal:biojava-g<open>x<extension>` for internal seeds), file, SHA-256, `duplicateOf` if it is identical to an earlier seed, `repairedGapRuns` (gap runs moved out of helices by the repair) and `origin` (`file`, `precomputed` or `computed`) |
 | `structures` | For every protein: mapping `status`, sequence `identity`, `structuralCoverage` (also `coverage` for compatibility), `tmStructuralCoverage` (null if no TM residues), and a `detail` message |
 | `proteinsWithoutStructure` | Proteins whose structure is not used by the lDDT |
@@ -59,6 +62,20 @@ the dataset version and the git commit of `metadata.json`, it is enough to repea
 Mapping statuses: `NUMBERED` (PDB numbering, residues checked), `ALIGNED` (numbering disagreed;
 mapped by sequence alignment), `UNVERIFIED` (numbering used without checks), and three statuses
 whose structure is not used: `LOW_IDENTITY`, `MISSING_FILES` and `INVALID_FILES`.
+
+#### Dataset revision
+
+The `transept-dataset-v1` digest covers the raw bytes of the three-line topology, the optional
+reference FASTA and the distance matrix, index file and optional PDB for each topology protein.
+The role names are `topology`, `reference`, `distances/<id>`, `indices/<id>` and `pdb/<id>`.
+Each value in `files` is a lowercase SHA-256 or `-` for an absent file. The digest hashes UTF-8
+text beginning with `transept-dataset-v1` and a newline. Each role in Java string order adds a
+line with its lowercase hex-encoded UTF-8 name, a tab, the value in `files` and a newline.
+Paths, modification times, and the optional dataset UUID are excluded. The selected seed file
+hashes, effective search configuration and tool build appear separately in the run metadata.
+The engine rejects changes it detects to the common inputs while loading the experiment.
+
+Older runs may have neither `datasetId` nor `datasetRevision`.
 
 ### `progress.jsonl`
 
