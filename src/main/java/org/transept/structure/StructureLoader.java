@@ -4,10 +4,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.transept.io.InvalidInputFileException;
 import org.transept.io.PdbChainReader;
+import org.transept.io.PdbChainReader.PdbChain;
 import org.transept.io.StructureData;
 import org.transept.io.StructureDataReader;
 import org.transept.model.ProteinSequence;
@@ -64,7 +66,13 @@ public final class StructureLoader {
       } else {
         try {
           StructureData data = dataReader.read(distanceFile, indexFile);
-          mapping = mapper.map(protein, data.residueNumbers(), pdbSequence(protein, pdbDirectory));
+          Optional<PdbChain> chain = pdbChain(protein, pdbDirectory);
+          if (chain.isPresent()
+              && !Arrays.equals(data.residueNumbers(), chain.get().residueNumbers())) {
+            throw new InvalidInputFileException(
+                "PDB C-alpha residue numbers do not match the matrix indices of " + protein.id());
+          }
+          mapping = mapper.map(protein, data.residueNumbers(), chain.map(PdbChain::sequence));
           matrix = data.distances();
         } catch (InvalidInputFileException exception) {
           mapping =
@@ -78,13 +86,13 @@ public final class StructureLoader {
     return new ProteinStructures(mappings, distances);
   }
 
-  private Optional<String> pdbSequence(ProteinSequence protein, Optional<Path> pdbDirectory)
+  private Optional<PdbChain> pdbChain(ProteinSequence protein, Optional<Path> pdbDirectory)
       throws IOException {
-    Optional<String> sequence = Optional.empty();
+    Optional<PdbChain> sequence = Optional.empty();
     if (pdbDirectory.isPresent()) {
       Path pdb = pdbDirectory.get().resolve(protein.id() + ".pdb");
       if (Files.isRegularFile(pdb)) {
-        sequence = Optional.of(pdbReader.read(pdb).sequence());
+        sequence = Optional.of(pdbReader.read(pdb));
       }
     }
     return sequence;

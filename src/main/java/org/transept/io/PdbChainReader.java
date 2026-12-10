@@ -84,7 +84,11 @@ public final class PdbChainReader {
       String residueKey = line.substring(22, 27);
       if (chainOf(line).equals(chain) && seenResidues.add(residueKey)) {
         sequence.append(THREE_TO_ONE.getOrDefault(line.substring(17, 20).trim(), 'X'));
-        numbers.add(Integer.parseInt(line.substring(22, 26).trim()));
+        try {
+          numbers.add(Integer.parseInt(line.substring(22, 26).trim()));
+        } catch (NumberFormatException exception) {
+          throw new InvalidInputFileException("Invalid PDB residue number in " + file, exception);
+        }
       }
     }
     return new PdbChain(

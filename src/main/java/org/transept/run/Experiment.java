@@ -75,6 +75,17 @@ public record Experiment(
                 proteins,
                 configuration.distanceDirectory(),
                 Files.isDirectory(pdbDirectory) ? Optional.of(pdbDirectory) : Optional.empty());
+    if (structures.usableCount() < 2) {
+      throw new InvalidInputFileException(
+          "lDDT requires at least two usable protein structures; found "
+              + structures.usableCount());
+    }
+    validateReference(configuration, proteins);
+    List<SeedAlignment> seeds = loadSeeds(configuration, proteins);
+    if (seeds.stream().noneMatch(seed ->
+        structures.hasComparableContact(seed.alignment(), configuration.lddtCutoff()))) {
+      throw new InvalidInputFileException("No seed contains a comparable local structural contact");
+    }
     StructuralMsaProblem problem =
         new StructuralMsaProblem(
             configuration.dataset(),
@@ -82,7 +93,16 @@ public record Experiment(
             configuration
                 .objectives()
                 .create(proteins, structures, configuration.lddtCutoff()));
-    return new Experiment(problem, structures, loadSeeds(configuration, proteins));
+    return new Experiment(problem, structures, seeds);
+  }
+
+  private static void validateReference(RunConfiguration configuration, ProteinSet proteins)
+      throws IOException {
+    Path reference = configuration.dataRoot().resolve("reference_alignments")
+        .resolve(configuration.dataset() + ".fasta");
+    if (Files.exists(reference)) {
+      new FastaAlignmentReader().read(reference, proteins);
+    }
   }
 
   /** Returns the seed alignments without provenance. */

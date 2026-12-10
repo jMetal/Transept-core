@@ -70,7 +70,7 @@ public final class StructureDataReader {
     int size = rows.size();
     float[][] distances = new float[size][];
     for (int row = 0; row < size; row++) {
-      String[] values = rows.get(row).split(",");
+      String[] values = rows.get(row).split(",", -1);
       if (values.length != size) {
         throw new InvalidInputFileException(
             "Distance matrix " + file + " is not square: row " + row + " has " + values.length
@@ -129,7 +129,11 @@ public final class StructureDataReader {
 
   private static float parseFloat(Path file, String value) {
     try {
-      return Float.parseFloat(value.trim());
+      float distance = Float.parseFloat(value.trim());
+      if (!Float.isFinite(distance) || distance < 0.0f) {
+        throw new InvalidInputFileException("Invalid distance '" + value + "' in " + file);
+      }
+      return distance;
     } catch (NumberFormatException exception) {
       throw new InvalidInputFileException(
           "Invalid distance '" + value + "' in " + file, exception);
