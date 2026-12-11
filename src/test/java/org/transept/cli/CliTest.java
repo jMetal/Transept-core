@@ -579,6 +579,101 @@ class CliTest {
       assertTrue(metadata.contains("--cutCandidates 3"), metadata);
     }
 
+    private String[] withOptions(String[] arguments, String... options) {
+      String[] all = Arrays.copyOf(arguments, arguments.length + options.length);
+      System.arraycopy(options, 0, all, arguments.length, options.length);
+      return all;
+    }
+
+    @Test
+    @DisplayName("given a dataset id, when running, then config and metadata record it")
+    void givenDatasetId_whenRunning_thenConfigAndMetadataRecordIt() throws IOException {
+      // Arrange
+      String id = "123e4567-e89b-12d3-a456-426614174000";
+
+      // Act
+      int status =
+          TranseptCli.execute(
+              withOptions(runArguments("with-id", "left,right"), "--dataset-id", id));
+
+      // Assert
+      Path run = outputRoot.resolve("ejecuciones/synthetic/with-id");
+      assertEquals(0, status);
+      assertTrue(Files.readString(run.resolve("config.json")).contains("\"datasetId\":\"" + id));
+      assertTrue(Files.readString(run.resolve("metadata.json")).contains("\"datasetId\":\"" + id));
+    }
+
+    @Test
+    @DisplayName("given no dataset id, when running, then no id is recorded")
+    void givenNoDatasetId_whenRunning_thenNoIdIsRecorded() throws IOException {
+      // Act
+      int status = TranseptCli.execute(runArguments("no-id", "left,right"));
+
+      // Assert
+      Path run = outputRoot.resolve("ejecuciones/synthetic/no-id");
+      assertEquals(0, status);
+      assertFalse(Files.readString(run.resolve("metadata.json")).contains("datasetId"));
+    }
+
+    @Test
+    @DisplayName("given a dataset id that is not a UUID, when running, then a usage error is shown")
+    void givenInvalidDatasetId_whenRunning_thenUsageErrorIsReported() {
+      // Act & Assert
+      assertEquals(
+          2,
+          TranseptCli.execute(
+              withOptions(runArguments("bad-id", "left,right"), "--dataset-id", "not-a-uuid")));
+    }
+
+    @Test
+    @DisplayName("given a prepared seed directory, when running elsewhere, then the run uses it")
+    void givenPreparedSeedDirectory_whenRunningElsewhere_thenTheRunUsesIt() throws IOException {
+      // Arrange: seeds prepared in another output root
+      Path prepared = directory.resolve("prepared");
+      int preparedStatus =
+          TranseptCli.execute(
+              "seeds",
+              "--data-root", dataRoot.toString(),
+              "--datasets", SyntheticDataset.NAME,
+              "--output-root", prepared.toString(),
+              "--count", "3");
+
+      // Act
+      int without = TranseptCli.execute(runArguments("computed", "internal,left"));
+      int with =
+          TranseptCli.execute(
+              withOptions(
+                  runArguments("reused", "internal,left"),
+                  "--internal-seeds-directory",
+                  prepared.resolve("internal_seeds/synthetic").toString()));
+
+      // Assert
+      assertEquals(0, preparedStatus);
+      assertEquals(0, without);
+      assertEquals(0, with);
+      String computed =
+          Files.readString(outputRoot.resolve("ejecuciones/synthetic/computed/metadata.json"));
+      String reused =
+          Files.readString(outputRoot.resolve("ejecuciones/synthetic/reused/metadata.json"));
+      assertTrue(computed.contains("\"origin\":\"computed\""), computed);
+      assertTrue(reused.contains("\"origin\":\"precomputed\""), reused);
+      assertFalse(reused.contains("\"origin\":\"computed\""), reused);
+    }
+
+    @Test
+    @DisplayName("given a run, when reading its metadata, then the structures report the coverage")
+    void givenRun_whenReadingItsMetadata_thenTheStructuresReportTheCoverage() throws IOException {
+      // Act
+      int status = TranseptCli.execute(runArguments("coverage", "left,right"));
+
+      // Assert
+      String metadata =
+          Files.readString(outputRoot.resolve("ejecuciones/synthetic/coverage/metadata.json"));
+      assertEquals(0, status);
+      assertTrue(metadata.contains("\"structuralCoverage\":1.0"), metadata);
+      assertTrue(metadata.contains("\"tmStructuralCoverage\":1.0"), metadata);
+    }
+
     private String[] runArguments(String runId, String seeds) {
       return new String[] {
         "run",

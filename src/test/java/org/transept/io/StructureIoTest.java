@@ -3,6 +3,7 @@ package org.transept.io;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -55,6 +56,7 @@ class StructureIoTest {
         delimiter = '|',
         value = {
           "0,1\\n1,0,2|1,2", // not square
+          "0,1,\\n1,0,|1,2", // trailing comma
           "0,1\\n2,0|1,2", // not symmetric
           "1,1\\n1,0|1,2", // non-zero diagonal
           "0,1\\n1,0|1,2,3", // fewer rows than numbers
@@ -136,6 +138,21 @@ class StructureIoTest {
 
       // Act & Assert
       assertEquals("A", reader.read(pdb).sequence());
+    }
+
+    @Test
+    @DisplayName("given a residue number that is not an integer, when reading, then it fails")
+    void givenNonNumericResidueNumber_whenReading_thenInvalidInputFileExceptionIsThrown()
+        throws IOException {
+      // Arrange
+      String line = atom("CA", "ALA", 'A', 1);
+      Path pdb = write("n.pdb", line.substring(0, 22) + " ab1" + line.substring(26));
+
+      // Act
+      var exception = assertThrows(InvalidInputFileException.class, () -> reader.read(pdb));
+
+      // Assert
+      assertTrue(exception.getMessage().contains("n.pdb"), exception.getMessage());
     }
 
     @Test

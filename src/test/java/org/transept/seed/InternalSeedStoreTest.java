@@ -51,6 +51,33 @@ class InternalSeedStoreTest {
   }
 
   @Test
+  @DisplayName("given written seeds, when listing the directory, then no temporary file remains")
+  void givenWrittenSeeds_whenListingTheDirectory_thenNoTemporaryFileRemains() throws IOException {
+    // Act
+    InternalSeedStore.write(directory, "toy", proteins, seeds, "test");
+
+    // Assert
+    try (var files = Files.list(directory)) {
+      assertTrue(files.noneMatch(file -> file.getFileName().toString().endsWith(".tmp")));
+    }
+  }
+
+  @Test
+  @DisplayName("given stored seeds, when writing fewer, then the new manifest replaces the old")
+  void givenStoredSeeds_whenWritingFewer_thenTheNewManifestReplacesTheOld() throws IOException {
+    // Arrange
+    InternalSeedStore.write(directory, "toy", proteins, seeds, "test");
+
+    // Act
+    InternalSeedStore.write(directory, "toy", proteins, seeds.subList(0, 2), "test");
+
+    // Assert
+    InternalSeedStore.Lookup lookup = InternalSeedStore.read(directory, proteins);
+    assertTrue(lookup.usable(), lookup.problem());
+    assertEquals(2, lookup.seeds().size());
+  }
+
+  @Test
   @DisplayName("given other proteins, when reading, then the seeds are not used")
   void givenOtherProteins_whenReading_thenTheSeedsAreNotUsed() throws IOException {
     // Arrange: the same residues with another topology
