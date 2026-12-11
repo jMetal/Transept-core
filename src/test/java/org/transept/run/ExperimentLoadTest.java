@@ -59,6 +59,21 @@ class ExperimentLoadTest {
   }
 
   @Test
+  @DisplayName("given a reference with a truncated protein, when loading, then it is not read")
+  void givenReferenceWithTruncatedProtein_whenLoading_thenItIsNotRead() throws IOException {
+    // Arrange: the row of the first protein is shorter than its sequence
+    Path reference = Files.createDirectories(dataRoot.resolve("reference_alignments"));
+    Files.writeString(reference.resolve("synthetic.fasta"), ">prot0_synth\nMKT\n");
+
+    // Act
+    Experiment experiment = Experiment.load(configuration(15f));
+
+    // Assert
+    assertEquals(2, experiment.seedAlignments().size());
+    assertTrue(experiment.datasetRevision().files().get("reference").matches("[0-9a-f]{64}"));
+  }
+
+  @Test
   @DisplayName("given a single usable structure, when loading, then the input is rejected")
   void givenSingleUsableStructure_whenLoading_thenTheInputIsRejected() throws IOException {
     // Arrange: only the first protein keeps its structure files
