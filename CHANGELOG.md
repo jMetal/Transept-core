@@ -17,8 +17,8 @@ All notable changes to Transept core are recorded here. The format follows
 
 ### Changed
 
-- `run` rejects the input before the search when a distance matrix has non-finite or negative
-  values or empty trailing fields, when the C-alpha residue numbers of a PDB file differ from the
+- `run` rejects the input before the search when a distance matrix has non-finite, negative or
+  empty values, when the C-alpha residue numbers of a PDB file differ from the
   index file (the protein then has no structure), when fewer than two proteins have a usable
   structure, or when no seed has a comparable local contact within the lDDT cutoff.
 - `run` checks the reference alignment of the dataset, if it has one, before the search.
