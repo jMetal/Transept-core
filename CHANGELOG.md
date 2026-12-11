@@ -6,11 +6,23 @@ All notable changes to Transept core are recorded here. The format follows
 
 ## [Unreleased]
 
-- Record the dataset input revision and accept a dataset UUID and a prepared seed directory.
+### Added
 
-- Reject non-finite or negative distances, inconsistent PDB residue indices, insufficient usable
-  structures, and seeds without comparable structural contacts before optimization.
-- Validate an optional reference before a run; report structural and TM structural coverage.
+- `metadata.json` records the content revision of the dataset inputs (`datasetRevision`) and, when
+  given, the dataset UUID (`datasetId`, option `run --dataset-id`).
+- `run --internal-seeds-directory` takes the prepared internal seeds from a directory other than
+  the one of the output root.
+- `metadata.json` reports for every protein `structuralCoverage` and `tmStructuralCoverage`: the
+  mapped residues over all its residues, and over its transmembrane ones.
+
+### Changed
+
+- `run` rejects the input before the search when a distance matrix has non-finite or negative
+  values or empty trailing fields, when the C-alpha residue numbers of a PDB file differ from the
+  index file (the protein then has no structure), when fewer than two proteins have a usable
+  structure, or when no seed has a comparable local contact within the lDDT cutoff.
+- `run` checks the reference alignment of the dataset, if it has one, before the search.
+- The internal seeds and the run directory are written atomically.
 
 ## [0.9] - 2026-11-27
 
