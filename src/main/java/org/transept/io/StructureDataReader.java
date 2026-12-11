@@ -70,7 +70,9 @@ public final class StructureDataReader {
     int size = rows.size();
     float[][] distances = new float[size][];
     for (int row = 0; row < size; row++) {
-      String[] values = rows.get(row).split(",", -1);
+      // Empty fields at the end of a row, from a trailing separator, are ignored; an empty value
+      // inside the row is not a number and is rejected below
+      String[] values = rows.get(row).split(",");
       if (values.length != size) {
         throw new InvalidInputFileException(
             "Distance matrix " + file + " is not square: row " + row + " has " + values.length
