@@ -51,6 +51,21 @@ class StructureIoTest {
       assertEquals(directory.resolve("x_idx.csv"), StructureDataReader.indexFile(directory, "x"));
     }
 
+    @Test
+    @DisplayName("given rows with a trailing comma, when reading, then the matrix is read")
+    void givenRowsWithTrailingComma_whenReading_thenTheMatrixIsRead() throws IOException {
+      // Arrange
+      Path distances = write("t_D.csv", "0,3.8,\n3.8,0,,\n");
+      Path index = write("t_idx.csv", "1,2");
+
+      // Act
+      StructureData data = reader.read(distances, index);
+
+      // Assert
+      assertEquals(2, data.residueCount());
+      assertEquals(3.8f, data.distances()[0][1]);
+    }
+
     @ParameterizedTest
     @CsvSource(
         delimiter = '|',
