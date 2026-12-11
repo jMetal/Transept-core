@@ -57,8 +57,8 @@ residue for the transmembrane rules to matter, but the tool also accepts protein
 The structural objective needs, for every protein, the Cα distance matrix of a structural model
 (AlphaFold2 in the benchmark) and the residue number of every row:
 
-- `<id>_D.csv`: a square matrix of distances in Å, comma-separated, one row per line. The benchmark
-  caps distances at 50 Å; only distances below the inclusion radius (15 Å) matter.
+- `<id>_D.csv`: a square matrix of distances in Å, comma-separated, one row per line (a comma at the end of a row is
+  ignored). The benchmark caps distances at 50 Å; only distances below the inclusion radius (15 Å) matter.
 - `<id>_idx.csv`: one PDB residue number per line, in the order of the rows of the matrix.
 
 This script computes both from the PDB models of a directory, as the benchmark does:
