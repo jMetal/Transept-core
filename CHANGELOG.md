@@ -21,7 +21,6 @@ All notable changes to Transept core are recorded here. The format follows
   empty values, when the C-alpha residue numbers of a PDB file differ from the
   index file (the protein then has no structure), when fewer than two proteins have a usable
   structure, or when no seed has a comparable local contact within the lDDT cutoff.
-- `run` checks the reference alignment of the dataset, if it has one, before the search.
 - The internal seeds and the run directory are written atomically.
 
 ## [0.9] - 2026-11-27
