@@ -56,7 +56,7 @@ class StructureIoTest {
         delimiter = '|',
         value = {
           "0,1\\n1,0,2|1,2", // not square
-          "0,1,\\n1,0,|1,2", // trailing comma
+          "0,,1\\n1,0,0\\n1,0,0|1,2,3", // empty value
           "0,1\\n2,0|1,2", // not symmetric
           "1,1\\n1,0|1,2", // non-zero diagonal
           "0,1\\n1,0|1,2,3", // fewer rows than numbers
