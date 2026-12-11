@@ -84,7 +84,6 @@ public record Experiment(
           "lDDT requires at least two usable protein structures; found "
               + structures.usableCount());
     }
-    validateReference(configuration, proteins);
     List<SeedAlignment> seeds = loadSeeds(configuration, proteins);
     if (seeds.stream().noneMatch(seed ->
         structures.hasComparableContact(seed.alignment(), configuration.lddtCutoff()))) {
@@ -102,15 +101,6 @@ public record Experiment(
       throw new InvalidInputFileException("Dataset inputs changed while loading the experiment");
     }
     return new Experiment(problem, structures, seeds, revision);
-  }
-
-  private static void validateReference(RunConfiguration configuration, ProteinSet proteins)
-      throws IOException {
-    Path reference = configuration.dataRoot().resolve("reference_alignments")
-        .resolve(configuration.dataset() + ".fasta");
-    if (Files.exists(reference)) {
-      new FastaAlignmentReader().read(reference, proteins);
-    }
   }
 
   /** Returns the seed alignments without provenance. */
