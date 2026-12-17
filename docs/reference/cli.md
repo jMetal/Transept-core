@@ -39,7 +39,7 @@ java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
 | --- | --- | --- |
 | `--data-root` | (required) | `GPCRdb` directory of the [dataset repository](https://github.com/TM-M2StructAlign/Dataset_Structural_GPCRs) |
 | `--dataset` | (required) | Dataset name, e.g. `classF` or `classA_001_19` |
-| `--dataset-id` | (none) | Persistent UUID assigned by a dataset registry, saved in run provenance |
+| `--dataset-id` | (none) | Registry UUID recorded in `config.json` and `metadata.json`. Omit to leave both files without `datasetId`. An invalid UUID is a usage error |
 | `--internal-seeds-directory` | `<output-root>/internal_seeds/<dataset>` | Directory containing a prepared seed manifest and FASTA files. The engine verifies their compatibility before reuse |
 | `--seeds` | `internal` | Seed alignments of the initial population, comma-separated: `internal` (up to 10 alignments computed by the tool with BioJava's progressive aligner, see the `seeds` command) and/or tools whose `precomputed/<dataset>/<tool>_<dataset>.fasta` exist |
 | `--repair-seeds`, `--no-repair-seeds` | on | Move the gaps that split a transmembrane helix out of every seed before the search. The operators never create such gaps, so no alignment of the front has one. `--no-repair-seeds` keeps the gaps of the precomputed alignments; the internal seeds are always repaired |

@@ -92,8 +92,8 @@ python3 make_distances.py MyRoot/alphafold_pdb/mydata MyRoot/distances/mydata
 
 Name the PDB files after the identifiers of the topology file (`<id>.pdb`). Keep the PDB files in
 `alphafold_pdb/mydata/`: with them, the tool checks that the residues of the model match the
-sequence (next step). A protein without structural files is still aligned, but does not contribute
-to the lDDT.
+sequence (next step). A protein without a matrix or index cannot contribute to lDDT.
+Check that the remaining structures meet both requirements in Step 6.
 
 ## Step 4: how structures are matched to sequences
 
@@ -159,12 +159,25 @@ Then check in `results/ejecuciones/mydata/check/metadata.json`:
    "detail":"Distance matrix MyRoot/distances/mydata/fzd1_human_D.csv is not symmetric at (0, 5)"}
   ```
 
-  Problems with the structural files do **not** stop the run: the protein is aligned, but the
-  lDDT ignores it.
+  Treat these statuses as warnings for that protein. A missing matrix or index, an invalid
+  distance or a mismatch between PDB C-alpha numbers and matrix indices excludes the
+  structure. If the checks below pass, the sequence remains in the alignment.
 - `proteinsWithoutStructure`: the proteins that the lDDT ignores.
 - `seeds`: every seed with its SHA-256, and `duplicateOf` when two seeds are identical.
 
-Problems with the sequences or the seeds stop the run before the search: it writes `error.json`
+Two structural checks can stop the run **before the search**. Read `error.json` in the run
+directory if there is no `metadata.json`.
+
+1. **Fewer than two usable structures.** lDDT needs two proteins to compare distances.
+   Check the identifiers, regenerate each missing or invalid matrix and index from the
+   same model, and verify the sequence mapping in Step 4.
+2. **No seed contains a comparable local structural contact.** At least one seed must
+   align two columns with distinct mapped residues in each of two usable structures.
+   The distance between these residues must be below 15 Å in at least one structure.
+   Otherwise lDDT has no local comparison in the starting alignments. Check that the
+   models cover overlapping regions and try a seed that aligns those regions.
+
+Problems with the sequences or the seeds also stop the run before the search. It writes `error.json`
 with the reason and exits with status 1. Typical messages:
 
 | Message (in `error.json`) | What to check |

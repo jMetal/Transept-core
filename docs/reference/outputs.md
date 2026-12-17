@@ -56,12 +56,21 @@ repeat a run. When supplied, `datasetId` records the registry UUID.
 | `datasetId` | Optional persistent UUID supplied by the caller |
 | `datasetRevision` | Dataset input content revision with a format name, SHA-256 digest and per-role file hashes |
 | `seeds` | For every seed: `method` (`internal:biojava-g<open>x<extension>` for internal seeds), file, SHA-256, `duplicateOf` if it is identical to an earlier seed, `repairedGapRuns` (gap runs moved out of helices by the repair) and `origin` (`file`, `precomputed` or `computed`) |
-| `structures` | For every protein: mapping `status`, sequence `identity`, `structuralCoverage` (also `coverage` for compatibility), `tmStructuralCoverage` (null if no TM residues), and a `detail` message |
+| `structures` | For every protein: mapping `status`, sequence `identity`, `coverage` (also written as `structuralCoverage` for the GUI), `tmStructuralCoverage` (null if no TM residues), and a `detail` message |
 | `proteinsWithoutStructure` | Proteins whose structure is not used by the lDDT |
 
 Mapping statuses: `NUMBERED` (PDB numbering, residues checked), `ALIGNED` (numbering disagreed;
 mapped by sequence alignment), `UNVERIFIED` (numbering used without checks), and three statuses
 whose structure is not used: `LOW_IDENTITY`, `MISSING_FILES` and `INVALID_FILES`.
+
+#### Structural coverage
+
+For each protein, `coverage` is the fraction of sequence residues mapped to a structure.
+New readers should use `coverage`. The GUI still checks `structuralCoverage` during dataset
+preparation, so the writer emits both names with the same value. Retire the alias only
+after supported readers accept `coverage` alone. Earlier files need no conversion.
+The denominator of `tmStructuralCoverage` includes only transmembrane residues. The
+alignment objective named `coverage` measures aligned pairs separately.
 
 #### Dataset revision
 
@@ -73,7 +82,17 @@ text beginning with `transept-dataset-v1` and a newline. Each role in Java strin
 line with its lowercase hex-encoded UTF-8 name, a tab, the value in `files` and a newline.
 Paths, modification times, and the optional dataset UUID are excluded. The selected seed file
 hashes, effective search configuration and tool build appear separately in the run metadata.
-The engine rejects changes it detects to the common inputs while loading the experiment.
+
+The engine hashes the topology before parsing it and checks that hash against the first
+revision. It reads the common inputs again after loading structures and seeds. This extra
+sequential pass costs time proportional to the total input size. Comparing content catches
+same-size edits even when timestamps are preserved. A missing file changes its entry to
+`-`. A mismatch stops the run with `Dataset inputs changed while loading the experiment`.
+An unreadable or invalid input may fail an earlier check.
+
+Keep inputs unchanged throughout loading. Two matching revisions cannot rule out a file
+being changed and restored between reads. The reference contributes to the digest even
+though `run` does not parse the reference alignment. Check it separately before scoring.
 
 Older runs may have neither `datasetId` nor `datasetRevision`.
 

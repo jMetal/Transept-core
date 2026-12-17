@@ -12,15 +12,16 @@ All notable changes to Transept core are recorded here. The format follows
   given, the dataset UUID (`datasetId`, option `run --dataset-id`).
 - `run --internal-seeds-directory` takes the prepared internal seeds from a directory other than
   the one of the output root.
-- `metadata.json` reports for every protein `structuralCoverage` and `tmStructuralCoverage`: the
-  mapped residues over all its residues, and over its transmembrane ones.
+- Each protein in `metadata.json` has a `tmStructuralCoverage` for its transmembrane residues.
+  The GUI also receives `structuralCoverage` as an alias of the existing `coverage` field.
 
 ### Changed
 
-- `run` rejects the input before the search when a distance matrix has non-finite, negative or
-  empty values, when the C-alpha residue numbers of a PDB file differ from the
-  index file (the protein then has no structure), when fewer than two proteins have a usable
-  structure, or when no seed has a comparable local contact within the lDDT cutoff.
+- A distance matrix with non-finite, negative or missing values, or a PDB whose C-alpha
+  numbers disagree with the index, makes that protein's structure unusable. The reader
+  accepts a trailing comma after a complete row.
+- Before the search, `run` requires at least two usable structures and at least one seed
+  with a comparable local contact. A truncated reference is hashed without parsing it.
 - The internal seeds and the run directory are written atomically.
 
 ## [0.9] - 2026-11-27
