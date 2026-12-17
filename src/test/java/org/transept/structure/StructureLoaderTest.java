@@ -94,8 +94,13 @@ class StructureLoaderTest {
   @Test
   @DisplayName("given inconsistent PDB numbering, when loading, then the structure is invalid")
   void givenWrongNumbers_whenLoading_thenStructureIsInvalid() throws IOException {
+    // Arrange: the residue numbers of the index disagree with those of the PDB
     Files.writeString(directory.resolve("good_idx.csv"), "2,3,4,5,6");
+
+    // Act
     ProteinStructures structures = loader.load(proteins, directory, Optional.of(directory));
+
+    // Assert
     assertEquals(MappingStatus.INVALID_FILES, structures.mapping(0).status());
     assertEquals(1, structures.usableCount());
   }

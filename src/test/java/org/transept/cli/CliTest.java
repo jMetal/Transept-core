@@ -627,7 +627,7 @@ class CliTest {
     }
 
     @Test
-    @DisplayName("given a missing explicit seed directory, then internal seeds are computed")
+    @DisplayName("given a missing seed directory, when running, then the seeds are computed")
     void givenMissingSeedDirectory_whenRunning_thenSeedsAreComputed() throws IOException {
       // Arrange
       Path missing = directory.resolve("absent");

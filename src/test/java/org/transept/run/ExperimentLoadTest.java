@@ -59,7 +59,7 @@ class ExperimentLoadTest {
   }
 
   @Test
-  @DisplayName("given a reference replaced by equal-length bytes during loading, reject the run")
+  @DisplayName("given a reference replaced by same-length bytes, when loading, then it is detected")
   void givenReplacedReference_whenLoading_thenTheRevisionChangeIsDetected() throws IOException {
     // Arrange
     var configuration = configuration(15f);
@@ -82,7 +82,7 @@ class ExperimentLoadTest {
   }
 
   @Test
-  @DisplayName("given a matrix removed during loading, reject even with enough structures left")
+  @DisplayName("given a matrix removed during loading, when loading, then the change is detected")
   void givenDeletedMatrix_whenLoading_thenTheRevisionChangeIsDetected() throws IOException {
     // Arrange
     var configuration = configuration(15f);
@@ -100,7 +100,7 @@ class ExperimentLoadTest {
   }
 
   @Test
-  @DisplayName("given a changed topology before the first revision, reject the stale proteins")
+  @DisplayName("given a changed topology, when reading the revision, then the stale proteins fail")
   void givenChangedTopology_whenReadingRevision_thenTheOriginalHashIsChecked() throws IOException {
     // Arrange
     var configuration = configuration(15f);
