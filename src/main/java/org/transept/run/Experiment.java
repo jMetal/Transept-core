@@ -72,6 +72,13 @@ public record Experiment(
     final String topologyHash = sha256(configuration.topologyFile());
     ProteinSet proteins = new ThreeLineTopologyReader().read(configuration.topologyFile());
     final DatasetRevision revision = DatasetRevision.read(configuration, proteins);
+    return loadAfterTopology(configuration, proteins, topologyHash, revision);
+  }
+
+  // Keep the original hashes until the structures and seeds have both been loaded.
+  static Experiment loadAfterTopology(
+      RunConfiguration configuration, ProteinSet proteins, String topologyHash,
+      DatasetRevision revision) throws IOException {
     Path pdbDirectory = configuration.pdbDirectory();
     ProteinStructures structures =
         new StructureLoader(configuration.mappingPolicy())
