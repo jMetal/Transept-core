@@ -612,6 +612,7 @@ class CliTest {
       // Assert
       Path run = outputRoot.resolve("ejecuciones/synthetic/no-id");
       assertEquals(0, status);
+      assertFalse(Files.readString(run.resolve("config.json")).contains("datasetId"));
       assertFalse(Files.readString(run.resolve("metadata.json")).contains("datasetId"));
     }
 
@@ -623,6 +624,24 @@ class CliTest {
           2,
           TranseptCli.execute(
               withOptions(runArguments("bad-id", "left,right"), "--dataset-id", "not-a-uuid")));
+    }
+
+    @Test
+    @DisplayName("given a missing explicit seed directory, then internal seeds are computed")
+    void givenMissingSeedDirectory_whenRunning_thenSeedsAreComputed() throws IOException {
+      // Arrange
+      Path missing = directory.resolve("absent");
+
+      // Act
+      int status = TranseptCli.execute(withOptions(runArguments("fallback", "internal,left"),
+          "--internal-seeds-directory", missing.toString()));
+
+      // Assert
+      assertEquals(0, status);
+      Path run = outputRoot.resolve("ejecuciones/synthetic/fallback");
+      String metadata = Files.readString(run.resolve("metadata.json"));
+      assertTrue(metadata.contains("\"origin\":\"computed\""), metadata);
+      assertFalse(Files.exists(missing));
     }
 
     @Test
@@ -670,6 +689,7 @@ class CliTest {
       String metadata =
           Files.readString(outputRoot.resolve("ejecuciones/synthetic/coverage/metadata.json"));
       assertEquals(0, status);
+      assertTrue(metadata.contains("\"coverage\":1.0"), metadata);
       assertTrue(metadata.contains("\"structuralCoverage\":1.0"), metadata);
       assertTrue(metadata.contains("\"tmStructuralCoverage\":1.0"), metadata);
     }
