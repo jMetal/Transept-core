@@ -56,7 +56,7 @@ repeat a run. When supplied, `datasetId` records the registry UUID.
 | `datasetId` | Optional persistent UUID supplied by the caller |
 | `datasetRevision` | Dataset input content revision with a format name, SHA-256 digest and per-role file hashes |
 | `seeds` | For every seed: `method` (`internal:biojava-g<open>x<extension>` for internal seeds), file, SHA-256, `duplicateOf` if it is identical to an earlier seed, `repairedGapRuns` (gap runs moved out of helices by the repair) and `origin` (`file`, `precomputed` or `computed`) |
-| `structures` | For every protein: mapping `status`, sequence `identity`, `coverage` (also written as `structuralCoverage` for the GUI), `tmStructuralCoverage` (null if no TM residues), and a `detail` message |
+| `structures` | For every protein: mapping `status`, sequence `identity`, `coverage`, `tmStructuralCoverage` (null if no TM residues), and a `detail` message |
 | `proteinsWithoutStructure` | Proteins whose structure is not used by the lDDT |
 
 Mapping statuses: `NUMBERED` (PDB numbering, residues checked), `ALIGNED` (numbering disagreed;
@@ -66,9 +66,9 @@ whose structure is not used: `LOW_IDENTITY`, `MISSING_FILES` and `INVALID_FILES`
 #### Structural coverage
 
 For each protein, `coverage` is the fraction of sequence residues mapped to a structure.
-New readers should use `coverage`. The GUI still checks `structuralCoverage` during dataset
-preparation, so the writer emits both names with the same value. Retire the alias only
-after supported readers accept `coverage` alone. Earlier files need no conversion.
+New files use only `coverage`. For earlier files, the GUI reads `structuralCoverage`
+only when `coverage` is absent. If both differ, it logs the conflict and keeps `coverage`,
+including zero. Earlier files need no conversion.
 The denominator of `tmStructuralCoverage` includes only transmembrane residues. The
 alignment objective named `coverage` measures aligned pairs separately.
 

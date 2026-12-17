@@ -690,7 +690,7 @@ class CliTest {
           Files.readString(outputRoot.resolve("ejecuciones/synthetic/coverage/metadata.json"));
       assertEquals(0, status);
       assertTrue(metadata.contains("\"coverage\":1.0"), metadata);
-      assertTrue(metadata.contains("\"structuralCoverage\":1.0"), metadata);
+      assertFalse(metadata.contains("\"structuralCoverage\""), metadata);
       assertTrue(metadata.contains("\"tmStructuralCoverage\":1.0"), metadata);
     }
 

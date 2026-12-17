@@ -13,7 +13,11 @@ All notable changes to Transept core are recorded here. The format follows
 - `run --internal-seeds-directory` takes the prepared internal seeds from a directory other than
   the one of the output root.
 - Each protein in `metadata.json` has a `tmStructuralCoverage` for its transmembrane residues.
-  The GUI also receives `structuralCoverage` as an alias of the existing `coverage` field.
+
+### Removed
+
+- New per-protein mappings omit the redundant `structuralCoverage` alias. Read `coverage`
+  instead. The GUI still accepts historical files.
 
 ### Changed
 

@@ -203,10 +203,7 @@ public final class ExperimentRunner {
       entry.put("protein", mapping.proteinId());
       entry.put("status", mapping.status());
       entry.put("identity", mapping.identity());
-      final double coverage = mapping.coverage();
-      entry.put("coverage", coverage);
-      // The GUI still reads this alias when checking a newly prepared dataset.
-      entry.put("structuralCoverage", coverage);
+      entry.put("coverage", mapping.coverage());
       int tmResidues = 0;
       int mappedTmResidues = 0;
       for (int residue = 0; residue < protein.length(); residue++) {
