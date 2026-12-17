@@ -59,8 +59,68 @@ class ExperimentLoadTest {
   }
 
   @Test
-  @DisplayName("given a reference with a truncated protein, when loading, then it is not read")
-  void givenReferenceWithTruncatedProtein_whenLoading_thenItIsNotRead() throws IOException {
+  @DisplayName("given a reference replaced by equal-length bytes during loading, reject the run")
+  void givenReplacedReference_whenLoading_thenTheRevisionChangeIsDetected() throws IOException {
+    // Arrange
+    var configuration = configuration(15f);
+    Path reference = Files.createDirectories(dataRoot.resolve("reference_alignments"))
+        .resolve(SyntheticDataset.NAME + ".fasta");
+    Files.writeString(reference, ">p\nAAA\n");
+    var time = Files.getLastModifiedTime(reference);
+    var proteins = new ThreeLineTopologyReader().read(configuration.topologyFile());
+    var revision = DatasetRevision.read(configuration, proteins);
+    String hash = Experiment.sha256(configuration.topologyFile());
+
+    // Act
+    Files.writeString(reference, ">p\nACA\n");
+    Files.setLastModifiedTime(reference, time);
+    var error = assertThrows(InvalidInputFileException.class,
+        () -> Experiment.loadAfterTopology(configuration, proteins, hash, revision));
+
+    // Assert
+    assertEquals("Dataset inputs changed while loading the experiment", error.getMessage());
+  }
+
+  @Test
+  @DisplayName("given a matrix removed during loading, reject even with enough structures left")
+  void givenDeletedMatrix_whenLoading_thenTheRevisionChangeIsDetected() throws IOException {
+    // Arrange
+    var configuration = configuration(15f);
+    var proteins = new ThreeLineTopologyReader().read(configuration.topologyFile());
+    var revision = DatasetRevision.read(configuration, proteins);
+    String hash = Experiment.sha256(configuration.topologyFile());
+
+    // Act
+    Files.delete(configuration.distanceDirectory().resolve("prot3_synth_D.csv"));
+    var error = assertThrows(InvalidInputFileException.class,
+        () -> Experiment.loadAfterTopology(configuration, proteins, hash, revision));
+
+    // Assert
+    assertEquals("Dataset inputs changed while loading the experiment", error.getMessage());
+  }
+
+  @Test
+  @DisplayName("given a changed topology before the first revision, reject the stale proteins")
+  void givenChangedTopology_whenReadingRevision_thenTheOriginalHashIsChecked() throws IOException {
+    // Arrange
+    var configuration = configuration(15f);
+    Path topology = configuration.topologyFile();
+    String hash = Experiment.sha256(topology);
+    var proteins = new ThreeLineTopologyReader().read(topology);
+
+    // Act
+    Files.writeString(topology, Files.readString(topology) + "\n");
+    var revision = DatasetRevision.read(configuration, proteins);
+    var error = assertThrows(InvalidInputFileException.class,
+        () -> Experiment.loadAfterTopology(configuration, proteins, hash, revision));
+
+    // Assert
+    assertEquals("Dataset inputs changed while loading the experiment", error.getMessage());
+  }
+
+  @Test
+  @DisplayName("given a truncated reference, when loading, then it is hashed without parsing")
+  void givenTruncatedReference_whenLoading_thenItIsHashedWithoutParsing() throws IOException {
     // Arrange: the row of the first protein is shorter than its sequence
     Path reference = Files.createDirectories(dataRoot.resolve("reference_alignments"));
     Files.writeString(reference.resolve("synthetic.fasta"), ">prot0_synth\nMKT\n");
