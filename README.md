@@ -35,12 +35,43 @@ The random searches accept any of them.
 
 The [metrics reference](docs/reference/metrics.md) defines the coverage precisely. No operator ever
 separates two TM residues that were together, so the search never breaks a helix that the seed
-alignments kept whole. The result is a set of Pareto-optimal alignments that trade sequence and
-structural consistency (and, with three objectives, how much is aligned).
+alignments kept whole. The search returns alignments that trade sequence and structural
+consistency (and, with three objectives, how much is aligned). Extract the non-dominated front from the returned population
+or archive; see the [output reference](docs/reference/outputs.md).
 
 Algorithms: NSGA-II (default), SPEA2 and a genetic algorithm, configurable through Evolver
 parameter spaces, their asynchronous parallel variants, and NSGA-III, AGE-MOEA, SMS-EMOA,
 MOEA/D, PAES and random search for comparison (`java -jar ... algorithms` lists them).
+
+## Dataset preparation and reproducibility
+
+The engine accepts custom transmembrane protein families as well as the GPCR benchmark.
+The [custom dataset wizard in Transept](https://github.com/jMetal/Transept/blob/main/docs/reference/dataset-wizard.md)
+can prepare validated datasets from protein FASTA, including topology, coordinates, distance
+matrices and external seed alignments. For manual preparation, follow [T6](docs/tutorials/T6-your-own-dataset.md).
+
+- **Automatic seed discovery:** `run` reads every FASTA in `precomputed/<dataset>/` in filename
+  order. It rejects incompatible alignments and deduplicates valid ones after optional helix-gap
+  repair. A single distinct seed is sufficient: mutated copies fill the initial population.
+  BioJava internal seeds are used only when no precomputed FASTA files exist. If files exist but
+  none is valid, the run fails. The legacy `--seeds` option is ignored.
+- **Structural validation:** matrices must be complete, finite and nonnegative; a trailing comma
+  after a complete row is accepted. PDB Cα residue numbers must agree with matrix indices.
+  The search requires at least two usable structures and at least one seed with a comparable
+  local structural contact. Unusable structures are reported, without removing their protein
+  sequences from the alignment. Reference alignments are optional and are not parsed by `run`.
+- **Dataset identity and provenance:** `run --dataset-id <UUID>` associates a run with a registered
+  dataset. The engine writes the SHA-256 input revision (`datasetRevision`), individual seed
+  hashes and their origin in `metadata.json`. It supports cross-output-root reuse of compatible
+  internal seeds with `--internal-seeds-directory <path>`. Seed and run-directory publication
+  uses atomic operations.
+- **Mapping diagnostics:** `structures[].coverage` records mapped sequence-residue coverage;
+  `tmStructuralCoverage` reports coverage of TM residues separately. New files omit the old
+  `structuralCoverage` alias. Mapping coverage is distinct from the aligned-pair coverage objective.
+
+See [command-line options](docs/reference/cli.md#run),
+[output provenance](docs/reference/outputs.md) and [metrics](docs/reference/metrics.md)
+for the exact contracts shared with the graphical interface.
 
 ## Getting started
 
@@ -88,6 +119,20 @@ Transept core is published in Maven Central as `org.uma.jmetal:transept-core`:
 
 The jar with every dependency is built locally (`mvn package`) and is not published in Maven
 Central.
+
+### Command-line workflows
+
+| Command | Purpose |
+| --- | --- |
+| `run` | Optimize a dataset from its automatically discovered seeds |
+| `seeds` | Prepare reusable internal BioJava alignments |
+| `algorithms` | Inspect available algorithms and parameter spaces |
+| `baseline` | Evaluate seed alignments |
+| `score` | Compare alignments with a supplied reference (not required for optimization) |
+| `repair` | Move gaps out of transmembrane helices without optimization |
+
+Use `java -jar ... <command> --help` and the [command-line reference](docs/reference/cli.md)
+for all options, including custom dataset identity and seed-cache paths.
 
 ## Benchmark data
 
