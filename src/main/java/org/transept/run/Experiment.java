@@ -121,7 +121,9 @@ public record Experiment(
 
         boolean duplicate =
             seeds.stream()
-                .anyMatch(existing -> existing.alignment().rows().equals(candidate.alignment().rows()));
+                .anyMatch(
+                    existing ->
+                        existing.alignment().rows().equals(candidate.alignment().rows()));
         if (duplicate) {
           duplicates++;
           LOGGER.info("Skipping duplicate precomputed alignment: " + file.getFileName());
