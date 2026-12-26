@@ -41,7 +41,9 @@ Every option of the run, with defaults resolved, for example
 `configuration` is the configuration string given by the user (empty if none), and the stopping
 condition is `maxEvaluations` or `maxTimeSeconds` (the other one is `null`). Together with
 the original inputs and build described in `metadata.json`, it records the information needed to
-repeat a run. When supplied, `datasetId` records the registry UUID.
+repeat a run. CLI runs record `"seedMethods":["auto"]`. Check `metadata.json` for the actual
+alignments. Dataset FASTA files have origin `file`. The origins `precomputed` and `computed`
+refer to cached and newly generated internal alignments, respectively. When supplied, `datasetId` records the registry UUID.
 
 ### `metadata.json`
 

@@ -29,7 +29,6 @@ stack trace. `run` also writes its errors as JSON in `error.json` ([outputs](out
 java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
   --data-root ../Dataset_Structural_GPCRs/GPCRdb \
   --dataset classF \
-  --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
   --output-root results --run-id seed_000 --seed 0
 ```
 
@@ -41,7 +40,6 @@ java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
 | `--dataset` | (required) | Dataset name, e.g. `classF` or `classA_001_19` |
 | `--dataset-id` | (none) | Registry UUID recorded in `config.json` and `metadata.json`. Omit to leave both files without `datasetId`. An invalid UUID is a usage error |
 | `--internal-seeds-directory` | `<output-root>/internal_seeds/<dataset>` | Directory containing a prepared seed manifest and FASTA files. The engine verifies their compatibility before reuse |
-| `--seeds` | `internal` | Seed alignments of the initial population, comma-separated: `internal` (up to 10 alignments computed by the tool with BioJava's progressive aligner, see the `seeds` command) and/or tools whose `precomputed/<dataset>/<tool>_<dataset>.fasta` exist |
 | `--repair-seeds`, `--no-repair-seeds` | on | Move the gaps that split a transmembrane helix out of every seed before the search. The operators never create such gaps, so no alignment of the front has one. `--no-repair-seeds` keeps the gaps of the precomputed alignments; the internal seeds are always repaired |
 | `--output-root` | (required) | Root of the results tree |
 | `--run-id` | (required) | Run identifier; the run writes to `<output-root>/ejecuciones/<dataset>/<run-id>/`, which must not exist |
@@ -80,7 +78,14 @@ the results** button.
 and `--cut-candidates` set the corresponding parameters of the configuration of the configurable algorithms; giving one of them and the same parameter in
 `--configuration` is an error.
 
-The initial population holds the distinct seeds and, for the rest, distinct crossover children
+The run reads every `.fasta` file (case-insensitive) in `precomputed/<dataset>/` in filename
+order. It skips invalid alignments and deduplicates the rest after optional repair, ignoring
+all-gap columns. If files exist but none is valid, the run fails. Only when there are no FASTA
+files does it look for compatible prepared internal seeds or compute them with BioJava.
+The legacy `--seeds` option is ignored. The required `--seed` controls the random generator.
+
+The default initial population keeps distinct seeds up to the population size and fills the
+remaining slots by crossover. With one seed, or if crossover stalls, it uses mutated copies
 ([T2, Step 7](../tutorials/T2-problem-formulation.md#step-7-the-initial-population)).
 
 | `--algorithm` | Algorithm | Notes |
@@ -126,9 +131,8 @@ the [operators reference](operators.md) lists their names and parameters in one 
 
 ## `seeds`
 
-Computes the internal seeds of datasets in advance, so that the runs with `--seeds internal` and
-the same `--output-root` read them instead of computing them (a few seconds for 11–19 proteins,
-minutes for the largest datasets).
+Prepares internal seeds for use when a dataset has no precomputed FASTA files.
+A compatible cache under the same `--output-root` avoids running BioJava again.
 
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar seeds \
@@ -147,9 +151,7 @@ If a run uses a different output root, pass the prepared dataset's directory wit
 The directory holds the alignments and `manifest.tsv`, with the fingerprint of the proteins
 (identifiers, residues, topology) and the SHA-256 of every file. A run uses the stored seeds only
 if they match its proteins and files; otherwise it computes them again and says why in its log.
-The internal seeds are deterministic, so both ways give the same alignments. With very short or
-almost identical sequences all the settings may give a single alignment; then add a seed of
-another tool, because the population needs at least two distinct seeds.
+The internal seeds are deterministic. A single distinct alignment is sufficient.
 
 ## `algorithms`
 

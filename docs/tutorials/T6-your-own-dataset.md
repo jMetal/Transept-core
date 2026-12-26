@@ -30,8 +30,7 @@ MyRoot/
 └── precomputed/mydata/<tool>_mydata.fasta                  seed alignments (optional)
 ```
 
-Then `--data-root MyRoot --dataset mydata` runs on it, with the internal seeds or with
-`--seeds <tool>,...`. `<id>` is the identifier
+Then `--data-root MyRoot --dataset mydata` discovers the seed alignments automatically. `<id>` is the identifier
 of the protein in the topology file; it must be used verbatim in the structural file names.
 
 ## Step 2: sequences and topology
@@ -117,7 +116,7 @@ them with 100 % identity.
 
 ## Step 5: seed alignments
 
-The tool computes its own seeds with `--seeds internal` (the default), so this step is optional.
+The tool falls back to internal seeds only if the dataset has no precomputed FASTA files.
 To use the alignments of other tools, put one or more alignments of **all** the proteins of the
 topology file in
 `precomputed/mydata/<tool>_mydata.fasta`, in aligned FASTA. Any aligner works (MAFFT, Clustal
@@ -131,8 +130,8 @@ after normalisation:
 
 The ungapped sequences of a seed must be identical to the sequences of the topology file. Different
 seeds give the search different starting points; identical seeds are detected and counted once.
-At least **two different seeds** are needed, because the rest of the initial population is made of
-their crossover children (unless the population is not larger than the number of seeds).
+With one distinct seed the tool fills the population with mutated copies. With two or more
+it first tries crossover. Invalid files and duplicates are listed in the log.
 
 ## Step 6: run and check
 
@@ -140,7 +139,7 @@ Run a short search first:
 
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
-  --data-root MyRoot --dataset mydata --seeds mafft,clustalo \
+  --data-root MyRoot --dataset mydata \
   --output-root results --run-id check --seed 1 \
   --max-evaluations 200 --population-size 20
 ```
@@ -163,7 +162,7 @@ Then check in `results/ejecuciones/mydata/check/metadata.json`:
   distance or a mismatch between PDB C-alpha numbers and matrix indices excludes the
   structure. If the checks below pass, the sequence remains in the alignment.
 - `proteinsWithoutStructure`: the proteins that the lDDT ignores.
-- `seeds`: every seed with its SHA-256, and `duplicateOf` when two seeds are identical.
+- `seeds`: each accepted seed with its origin and SHA-256.
 
 Two structural checks can stop the run **before the search**. Read `error.json` in the run
 directory if there is no `metadata.json`.
@@ -177,15 +176,14 @@ directory if there is no `metadata.json`.
    Otherwise lDDT has no local comparison in the starting alignments. Check that the
    models cover overlapping regions and try a seed that aligns those regions.
 
-Problems with the sequences or the seeds also stop the run before the search. It writes `error.json`
-with the reason and exits with status 1. Typical messages:
+Check the log for rejected files. A fatal input error also produces `error.json` and exit code 1.
 
-| Message (in `error.json`) | What to check |
+| Message | What to check |
 | --- | --- |
 | `Protein 'fzd2_human' not found in .../bad1_mydata.fasta` | Headers of the seed and identifiers of the topology file (Step 5) |
 | `Aligned row of 'fzd2_human' does not match its sequence: residue 1 is 'W' instead of 'M'` | The seed was computed from other sequences |
 | `Protein 'fzd2_human' has 565 residues but 564 topology codes` | The topology file |
-| `At least two distinct seed alignments are needed to fill a population of 20` | Add another seed (Step 5) |
+| `none is valid and distinct` | Check the rejected FASTA files (Step 5) |
 
 ## Step 7: compare with a reference alignment (optional)
 

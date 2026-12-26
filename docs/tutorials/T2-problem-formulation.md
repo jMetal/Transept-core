@@ -212,10 +212,10 @@ instead:
 
 ## Step 7: the initial population
 
-The population starts with the **seed alignments** given with `--seeds`, in that order and without
-duplicates. The rest is filled with children of the single-point crossover (Step 8) applied to
+The population starts with the valid, distinct **seed alignments** from the dataset in filename
+order, up to the population size. Internal seeds are used only when there are no FASTA files. The rest is filled with children of the single-point crossover (Step 8) applied to
 random pairs of members. A child equal to an existing member once its gap-only columns are removed
-is discarded: without this check, 15–28 % of the population were such duplicates. If the
+is discarded: without this check, 15–28 % of the population were such duplicates. If there is only one seed or
 crossover stops producing new alignments (few, very similar seeds), the remaining members are
 copies of random members changed by 10 mutations.
 

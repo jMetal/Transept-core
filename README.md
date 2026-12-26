@@ -56,7 +56,6 @@ git -C Dataset_Structural_GPCRs checkout v1.0.0
 java -jar transept-core-<version>-jar-with-dependencies.jar run \
   --data-root Dataset_Structural_GPCRs/GPCRdb \
   --dataset classF \
-  --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
   --output-root results --run-id first --seed 1 \
   --max-evaluations 500 --population-size 20
 ```

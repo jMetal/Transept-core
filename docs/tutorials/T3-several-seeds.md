@@ -21,7 +21,6 @@ On Linux or macOS:
 for seed in 0 21 42 63 84 105 126 147 168 189; do
   java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
     --data-root ../Dataset_Structural_GPCRs/GPCRdb --dataset classF \
-    --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
     --output-root results --run-id seed_$(printf %03d $seed) --seed $seed \
     --max-evaluations 2500 --population-size 100 --threads 4
 done

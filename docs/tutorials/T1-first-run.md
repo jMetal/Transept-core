@@ -64,7 +64,6 @@ topology-aware sum of pairs (**SOPwTP**) and a structural score (**lDDT**). Both
 java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
   --data-root ../Dataset_Structural_GPCRs/GPCRdb \
   --dataset classF \
-  --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
   --output-root results \
   --run-id first \
   --seed 1 \
@@ -74,7 +73,6 @@ java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
 
 | Option | Meaning here |
 | --- | --- |
-| `--seeds` | Start from the alignments of six sequence aligners |
 | `--output-root`, `--run-id` | Write to `results/ejecuciones/classF/first/` |
 | `--seed` | Seed of the random generator |
 | `--max-evaluations`, `--population-size` | A tiny run: about 500 alignments evaluated, a population of 20 (NSGA-II creates 100 offspring per generation, so it stops at 520) |
@@ -156,7 +154,6 @@ The same options and the same seed give the same result, bit for bit:
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
   --data-root ../Dataset_Structural_GPCRs/GPCRdb --dataset classF \
-  --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
   --output-root results --run-id first-again --seed 1 \
   --max-evaluations 500 --population-size 20
 
@@ -177,7 +174,6 @@ line (10 000 evaluations, populations of 100) and four evaluation threads it tak
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
   --data-root ../Dataset_Structural_GPCRs/GPCRdb --dataset classF \
-  --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
   --output-root results --run-id seed_000 --seed 0 \
   --max-evaluations 10000 --population-size 100 --threads 4
 ```

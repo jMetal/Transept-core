@@ -17,7 +17,6 @@ reference alignments of GPCRdb, which the search never sees.
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
   --data-root ../Dataset_Structural_GPCRs/GPCRdb --dataset classF \
-  --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
   --output-root results --run-id seed_042 --seed 42 \
   --max-evaluations 10000 --population-size 100 --threads 4
 ```

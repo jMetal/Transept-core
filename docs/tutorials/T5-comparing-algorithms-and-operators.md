@@ -50,7 +50,6 @@ for seed in 1 2 3 4 5 6; do
     name=${config%%:*}; options=${config#*:}
     java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
       --data-root ../Dataset_Structural_GPCRs/GPCRdb --dataset classF \
-      --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
       --output-root comparison --run-id ${name}_seed_$seed --seed $seed \
       --max-evaluations 2500 --population-size 100 --threads 4 $options
   done

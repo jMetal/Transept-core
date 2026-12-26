@@ -22,7 +22,6 @@ value:
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
   --data-root ../Dataset_Structural_GPCRs/GPCRdb --dataset classF \
-  --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
   --output-root results --run-id random-selection --seed 1 \
   --configuration "--selection random --mutation mergeGapRuns --mutationProbability 0.4"
 ```
