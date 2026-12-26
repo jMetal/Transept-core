@@ -94,7 +94,9 @@ An unreadable or invalid input may fail an earlier check.
 
 Keep inputs unchanged throughout loading. Two matching revisions cannot rule out a file
 being changed and restored between reads. The reference contributes to the digest even
-though `run` does not parse the reference alignment. Check it separately before scoring.
+though `run` does not parse the reference alignment. The engine uses
+`reference_alignments/<dataset>.fasta` when present, otherwise
+`GPCRdb_reference_alignments/<dataset>.fasta` (benchmark v2). Check it separately before scoring.
 
 Older runs may have neither `datasetId` nor `datasetRevision`.
 

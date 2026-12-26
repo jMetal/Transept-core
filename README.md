@@ -77,23 +77,21 @@ for the exact contracts shared with the graphical interface.
 
 Requirements: Java 21 or later.
 
-The simplest way is to download `transept-core-<version>-jar-with-dependencies.jar` from the
-[releases](https://github.com/jMetal/Transept-core/releases) and the benchmark data:
+Download or build the current `transept-core-0.9-jar-with-dependencies.jar` (see below).
+The core repository does not bundle the benchmark; for the small demonstration you can use the
+Retinal panel included in [Transept](https://github.com/jMetal/Transept) instead of downloading
+the full dataset. With the repositories side by side:
 
 ```bash
-git clone https://github.com/TM-M2StructAlign/Dataset_Structural_GPCRs.git
-git -C Dataset_Structural_GPCRs checkout v1.0.0
-
-java -jar transept-core-<version>-jar-with-dependencies.jar run \
-  --data-root Dataset_Structural_GPCRs/GPCRdb \
-  --dataset classF \
+java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
+  --data-root ../Transept/examples/Data \
+  --dataset Retinal \
   --output-root results --run-id first --seed 1 \
   --max-evaluations 500 --population-size 20
 ```
 
-The run writes the alignments of the final population (`MSASol<i>.fasta`) and their objective
-values (`FUN.csv`) to `results/ejecuciones/classF/first/`. [T1](docs/tutorials/T1-first-run.md)
-explains every step and file.
+The run writes alignments and objective values to `results/ejecuciones/Retinal/first/`.
+For the full benchmark follow [Benchmark data](#benchmark-data).
 
 ### Building from source
 
@@ -136,11 +134,76 @@ for all options, including custom dataset identity and seed-cache paths.
 
 ## Benchmark data
 
-The examples and tutorials use the GPCR structural benchmark
-[Dataset_Structural_GPCRs](https://github.com/TM-M2StructAlign/Dataset_Structural_GPCRs),
-version **v1.0.0** ([Zenodo DOI 10.5281/zenodo.23243974](https://doi.org/10.5281/zenodo.23243974)).
-For reproducible analyses, use that archived version rather than a later state of the live
-repository. [T6](docs/tutorials/T6-your-own-dataset.md) explains how to prepare your own data.
+For the complete benchmark, download it separately from
+[GitHub](https://github.com/TM-M2StructAlign/Dataset_Structural_GPCRs) or
+[Zenodo v2.0.0](https://zenodo.org/records/25472224) (approximately 621 MB for the archived ZIP).
+Version 2.0.0 includes 316 unique full-sequence GPCRs across 15 biological panels and 28
+active/inactive state-specific datasets (14 paired panels), for 43 dataset directories in total. For reproducible experiments use the
+archived version; later changes to alignment files on GitHub are not part of that archive.
+
+```bash
+git clone --branch v2.0.0 --depth 1 https://github.com/TM-M2StructAlign/Dataset_Structural_GPCRs.git
+```
+
+Alternatively, download and extract the ZIP from [Zenodo](https://zenodo.org/records/25472224).
+For newer, unarchived changes, use the live `master` branch instead:
+
+```bash
+git -C Dataset_Structural_GPCRs fetch origin master:refs/remotes/origin/master
+git -C Dataset_Structural_GPCRs switch --track origin/master  # first time
+git -C Dataset_Structural_GPCRs pull --ff-only
+```
+
+The data root in v2.0.0 is `Dataset_Structural_GPCRs/Data/` (not the v1.0.0 `GPCRdb/` folder).
+It contains:
+
+| Path relative to `Data/` | Contents |
+| --- | --- |
+| `sequences/fasta/` | Unaligned receptor sequences |
+| `sequences/tmregions/` | Three-line transmembrane topologies |
+| `alphafold_pdb/<dataset>/` | Protein structures |
+| `distances/<dataset>/` | C-alpha distance matrices and residue indices |
+| `precomputed/<dataset>/` | Candidate seed FASTA alignments, discovered automatically |
+| `GPCRdb_reference_alignments/<dataset>.fasta` | Optional reference for evaluation |
+
+The existing `reference_alignments/<dataset>.fasta` path remains supported for custom and legacy
+datasets and takes precedence if both reference files exist.
+
+From the Transept-core directory (with the benchmark cloned alongside it), use:
+
+```bash
+java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
+  --data-root ../Dataset_Structural_GPCRs/Data --dataset Retinal \
+  --output-root results --run-id benchmark-01 --seed 1 \
+  --max-evaluations 500 --population-size 20
+```
+
+The smaller included GUI example needs no full benchmark download. For custom data see
+[T6](docs/tutorials/T6-your-own-dataset.md). Historical tutorial experiments use
+[v1.0.0](https://doi.org/10.5281/zenodo.23243974) and its `GPCRdb/` layout; their numerical
+results should not be interpreted as v2.0.0 results.
+
+### Dataset reference
+
+The GPCR structural benchmark used in Transept is described in:
+
+> Zambrano-Vega, C., Cedeño-Muñoz, J., & Nebro, A. J. (2026). A Curated Dataset of Human GPCR
+> Sequences, Predicted Structures, Transmembrane Topologies, and Reference Alignments for
+> Structural Bioinformatics. *Data in Brief*. Accepted for publication (in press).
+>
+> Manuscript ID: DIB-D-26-03030. Elsevier production reference: DIB 113570.
+
+Cite the archived data separately:
+
+> Cedeño-Muñoz, J., Zambrano-Vega, C., & Nebro, A. J. (2026). A Curated Dataset of Human GPCR
+> Sequences, AlphaFold-Predicted Structures, Transmembrane Topologies, and Reference Alignments
+> for Structural Bioinformatics (Version 2.0.0) [Dataset]. Zenodo.
+> <https://doi.org/10.5281/zenodo.25472224>
+
+Published December 21, 2026. Open dataset, CC BY 4.0 (respect the upstream data terms).
+- [GitHub dataset repository](https://github.com/TM-M2StructAlign/Dataset_Structural_GPCRs)
+- [Zenodo record (v2.0.0)](https://zenodo.org/records/25472224)
+- [Persistent DOI](https://doi.org/10.5281/zenodo.25472224)
 
 ## Documentation
 
@@ -165,10 +228,8 @@ Reference: [command line](docs/reference/cli.md),
 1. Cedeño-Muñoz, J., Zambrano-Vega, C., and Nebro, A. J. (2025). **TMP-M2Align: A Topology-Aware
    Multiobjective Approach to the Multiple Sequence Alignment of Transmembrane Proteins.**
    _Algorithms_, 18(10), 640. <https://doi.org/10.3390/a18100640>
-2. Zambrano-Vega, C., Cedeño-Muñoz, J., and Nebro, A. J. (2026). **A Curated Dataset of Human GPCR
-   Sequences, AlphaFold-Predicted Structures, Transmembrane Topologies, and Reference Alignments
-   for Structural Bioinformatics** (Version 1.0.0) [Dataset]. Zenodo.
-   <https://doi.org/10.5281/zenodo.23243974>
+2. GPCR benchmark v2.0.0 and the accepted *Data in Brief* article: see
+   [Dataset reference](#dataset-reference).
 
 ## Development
 
@@ -176,7 +237,7 @@ Reference: [command line](docs/reference/cli.md),
   [GIT_GUIDELINES.md](GIT_GUIDELINES.md).
 - `mvn verify` enforces Google Java Style (Checkstyle) and 80 % line coverage.
 - Integration tests that need the real dataset run only when `GPCR_DATASET` points to the
-  `GPCRdb` directory.
+  benchmark directory. The existing historical real-data tests use the v1.0.0 `GPCRdb` layout.
 - `scripts/slurm/` prepares and runs experimental campaigns on a Slurm cluster.
 
 ## Citation

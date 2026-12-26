@@ -28,37 +28,37 @@ The benchmark data is expected in a sibling directory:
 ```text
 <parent>/
 ├── Transept-core/               # this repository (Java, Maven)
-└── Dataset_Structural_GPCRs/    # benchmark data (separate git repo, Zenodo v1.0.0)
-    └── GPCRdb/
+└── Dataset_Structural_GPCRs/    # benchmark data (separate git repo, Zenodo v2.0.0)
+    └── Data/
         ├── sequences/{fasta,tmregions,gff3}/   # <ds>.fasta, <ds>_predicted_topologies.3line
         ├── distances/<ds>/<prot>_D.csv, <prot>_idx.csv
         ├── precomputed/<ds>/*.fasta            # seed alignments + baselines.csv
-        ├── reference_alignments/<ds>.{fasta,msf}
+        ├── GPCRdb_reference_alignments/<ds>.fasta
         ├── alphafold_pdb/, alphafold_json/, weights/
         └── ...
 ```
 
-Datasets (`<ds>`): `classA_001..004`, `classB1`, `classB2`, `classC`, `classF`, `classT2`, and
-the reduced `_19` variants (19 proteins each, required by mTM-align).
+Version 2.0.0 provides 15 primary panels, including Retinal, and 28 active/inactive datasets.
+The legacy v1 archive uses `GPCRdb/` with `reference_alignments/` and the reduced `_19` variants.
+The small Retinal example is also included in Transept's `examples/Data/`.
 
 ## 3. Build, test, run
 
 ```bash
 mvn clean verify     # unit + integration tests, Checkstyle, JaCoCo; must pass before committing
 mvn clean package    # target/transept-core-0.9-jar-with-dependencies.jar
-GPCR_DATASET=../Dataset_Structural_GPCRs/GPCRdb mvn verify   # also runs real-data ITs
+GPCR_DATASET=../Dataset_Structural_GPCRs/GPCRdb mvn verify   # historical v1 real-data ITs
 ```
 
 The JAR runs the picocli command line (`cli.TranseptCli`):
 
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
-  --data-root ../Dataset_Structural_GPCRs/GPCRdb --dataset classF \
-  --seeds clustalw,kalign,mafft,muscle5,tcoffee,tmaligner \
+  --data-root ../Dataset_Structural_GPCRs/Data --dataset Retinal \
   --output-root results --run-id seed_000 --seed 0 \
   --max-evaluations 10000 --population-size 100 --threads 4
 java -jar target/transept-core-0.9-jar-with-dependencies.jar baseline \
-  --data-root ../Dataset_Structural_GPCRs/GPCRdb --datasets classF --output baselines.csv
+  --data-root ../Dataset_Structural_GPCRs/Data --datasets Retinal --output baselines.csv
 ```
 
 Run outputs (`<output-root>/ejecuciones/<dataset>/<run-id>/`): `FUN.csv` (no header),

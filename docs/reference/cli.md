@@ -27,7 +27,7 @@ stack trace. `run` also writes its errors as JSON in `error.json` ([outputs](out
 
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
-  --data-root ../Dataset_Structural_GPCRs/GPCRdb \
+  --data-root ../Dataset_Structural_GPCRs/Data \
   --dataset classF \
   --output-root results --run-id seed_000 --seed 0
 ```
@@ -36,8 +36,8 @@ java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--data-root` | (required) | `GPCRdb` directory of the [dataset repository](https://github.com/TM-M2StructAlign/Dataset_Structural_GPCRs) |
-| `--dataset` | (required) | Dataset name, e.g. `classF` or `classA_001_19` |
+| `--data-root` | (required) | `Data` directory (v2; `GPCRdb` for v1) of the [dataset repository](https://github.com/TM-M2StructAlign/Dataset_Structural_GPCRs) |
+| `--dataset` | (required) | Dataset name, e.g. `classF` or `Retinal` |
 | `--dataset-id` | (none) | Registry UUID recorded in `config.json` and `metadata.json`. Omit to leave both files without `datasetId`. An invalid UUID is a usage error |
 | `--internal-seeds-directory` | `<output-root>/internal_seeds/<dataset>` | Directory containing a prepared seed manifest and FASTA files. The engine verifies their compatibility before reuse |
 | `--repair-seeds`, `--no-repair-seeds` | on | Move the gaps that split a transmembrane helix out of every seed before the search. The operators never create such gaps, so no alignment of the front has one. `--no-repair-seeds` keeps the gaps of the precomputed alignments; the internal seeds are always repaired |
@@ -136,7 +136,7 @@ A compatible cache under the same `--output-root` avoids running BioJava again.
 
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar seeds \
-  --data-root ../Dataset_Structural_GPCRs/GPCRdb --datasets classF --output-root results
+  --data-root ../Dataset_Structural_GPCRs/Data --datasets classF --output-root results
 ```
 
 | Option | Default | Meaning |
@@ -171,14 +171,14 @@ folder (their paths are in its `metadata.json`).
 
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar baseline \
-  --data-root ../Dataset_Structural_GPCRs/GPCRdb \
-  --datasets classF,classT2_19 \
+  --data-root ../Dataset_Structural_GPCRs/Data \
+  --datasets classF,Retinal \
   --output baselines.csv
 ```
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--data-root` | (required) | `GPCRdb` directory |
+| `--data-root` | (required) | `Data` directory (v2; `GPCRdb` for v1) |
 | `--datasets` | (required) | Dataset names, comma-separated |
 | `--alignments` | (none) | Aligned FASTA files to score instead of the precomputed ones, comma-separated; needs a single dataset. The method is the name of the file without `.fasta` |
 | `--output` | standard output | CSV file to write (see [outputs](outputs.md)) |
@@ -193,8 +193,8 @@ compared.
 
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar score \
-  --reference ../Dataset_Structural_GPCRs/GPCRdb/reference_alignments/classF.fasta \
-  --topology ../Dataset_Structural_GPCRs/GPCRdb/sequences/tmregions/classF_predicted_topologies.3line \
+  --reference ../Dataset_Structural_GPCRs/Data/GPCRdb_reference_alignments/classF.fasta \
+  --topology ../Dataset_Structural_GPCRs/Data/sequences/tmregions/classF_predicted_topologies.3line \
   --msa-root results/ejecuciones/classF \
   --output results/evaluation_classF.csv
 ```
@@ -218,9 +218,9 @@ many gap runs it moved in each one.
 
 ```bash
 java -jar target/transept-core-0.9-jar-with-dependencies.jar repair \
-  --topology ../Dataset_Structural_GPCRs/GPCRdb/sequences/tmregions/classF_predicted_topologies.3line \
+  --topology ../Dataset_Structural_GPCRs/Data/sequences/tmregions/classF_predicted_topologies.3line \
   --output-dir repaired \
-  ../Dataset_Structural_GPCRs/GPCRdb/precomputed/classF/mafft_classF.fasta
+  ../Dataset_Structural_GPCRs/Data/precomputed/classF/mafft_classF.fasta
 ```
 
 | Option | Default | Meaning |

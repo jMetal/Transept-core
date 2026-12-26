@@ -8,6 +8,9 @@ All notable changes to Transept core are recorded here. The format follows
 
 ### Added
 
+- Include v2 benchmark GPCRdb reference alignments in the input revision digest, preserving
+  legacy and custom reference paths.
+
 - `metadata.json` records the content revision of the dataset inputs (`datasetRevision`) and, when
   given, the dataset UUID (`datasetId`, option `run --dataset-id`).
 - `run --internal-seeds-directory` takes the prepared internal seeds from a directory other than
@@ -36,6 +39,9 @@ Transept core succeeds TM-M2StructAlign. The state of that tool before the chang
 in the tag `legacy-v1.0`, which reproduces its earlier results.
 
 ### Added
+
+- Include v2 benchmark GPCRdb reference alignments in the input revision digest, preserving
+  legacy and custom reference paths.
 
 - Publication in Maven Central as `org.uma.jmetal:transept-core`. The jar with dependencies is
   built locally and not deployed.
