@@ -21,8 +21,7 @@ public record DatasetRevision(String sha256, Map<String, String> files) {
       throws IOException {
     Map<String, String> files = new TreeMap<>();
     add(files, "topology", configuration.topologyFile());
-    add(files, "reference", configuration.dataRoot().resolve("reference_alignments")
-        .resolve(configuration.dataset() + ".fasta"));
+    add(files, "reference", referenceFile(configuration));
     for (var protein : proteins.proteins()) {
       String id = protein.id();
       add(files, "distances/" + id,
@@ -32,6 +31,13 @@ public record DatasetRevision(String sha256, Map<String, String> files) {
       add(files, "pdb/" + id, configuration.pdbDirectory().resolve(id + ".pdb"));
     }
     return new DatasetRevision(digest(files), Map.copyOf(files));
+  }
+
+  private static Path referenceFile(RunConfiguration configuration) {
+    String filename = configuration.dataset() + ".fasta";
+    Path legacy = configuration.dataRoot().resolve("reference_alignments").resolve(filename);
+    return Files.isRegularFile(legacy) ? legacy
+        : configuration.dataRoot().resolve("GPCRdb_reference_alignments").resolve(filename);
   }
 
   private static void add(Map<String, String> files, String role, Path path) throws IOException {
