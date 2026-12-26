@@ -93,24 +93,60 @@ public record Experiment(
   private static List<SeedAlignment> loadSeeds(RunConfiguration configuration, ProteinSet proteins)
       throws IOException {
     FastaAlignmentReader reader = new FastaAlignmentReader();
-    List<SeedAlignment> seeds = new ArrayList<>();
-    for (String method : configuration.seedMethods()) {
-      if (InternalSeeds.NAME.equals(method)) {
-        seeds.addAll(internalSeeds(configuration, proteins));
-        continue;
-      }
-      Path file =
-          PrecomputedAlignments.find(
-                  configuration.precomputedDirectory(), configuration.dataset(), method)
-              .orElseThrow(
-                  () ->
-                      new InvalidInputFileException(
-                          "No unique seed alignment of '" + method + "' in "
-                              + configuration.precomputedDirectory()));
-      seeds.add(
-          seed(
-              method, file, reader.read(file, proteins), "file", configuration.repairSeeds()));
+    Path directory = configuration.precomputedDirectory();
+
+    // The dataset directory is the source of truth. If it contains FASTA files,
+    // inspect all of them; configured method names (including "internal") do not
+    // restrict which precomputed alignments are considered.
+    List<Path> files =
+        Files.isDirectory(directory) ? PrecomputedAlignments.list(directory) : List.of();
+
+    if (files.isEmpty()) {
+      LOGGER.info("No precomputed FASTA files found in " + directory
+          + "; falling back to BioJava/internal seed generation.");
+      return internalSeeds(configuration, proteins);
     }
+
+    List<SeedAlignment> seeds = new ArrayList<>();
+    int invalid = 0;
+    int duplicates = 0;
+    LOGGER.info("Validating all " + files.size() + " precomputed FASTA files in " + directory);
+
+    for (Path file : files) {
+      String method = PrecomputedAlignments.methodName(file, configuration.dataset());
+      try {
+        Msa alignment = reader.read(file, proteins);
+        SeedAlignment candidate =
+            seed(method, file, alignment, "file", configuration.repairSeeds());
+
+        boolean duplicate =
+            seeds.stream()
+                .anyMatch(existing -> existing.alignment().rows().equals(candidate.alignment().rows()));
+        if (duplicate) {
+          duplicates++;
+          LOGGER.info("Skipping duplicate precomputed alignment: " + file.getFileName());
+        } else {
+          seeds.add(candidate);
+          LOGGER.info("Accepted precomputed alignment: " + file.getFileName());
+        }
+      } catch (IOException | RuntimeException exception) {
+        invalid++;
+        LOGGER.warning("Skipping invalid precomputed alignment " + file.getFileName()
+            + ": " + exception.getMessage());
+      }
+    }
+
+    if (seeds.isEmpty()) {
+      throw new InvalidInputFileException(
+          "The precomputed directory contains " + files.size()
+              + " FASTA file(s), but none is valid and distinct: " + directory
+              + ". BioJava fallback is only used when the directory has no FASTA files.");
+    }
+
+    LOGGER.info("Precomputed alignment summary for " + configuration.dataset()
+        + ": files=" + files.size() + ", accepted=" + seeds.size()
+        + ", invalid=" + invalid + ", duplicates=" + duplicates
+        + ". No BioJava/internal seeds generated.");
     return List.copyOf(seeds);
   }
 
