@@ -2,15 +2,20 @@ package org.transept.run;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.CharacterCodingException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.logging.Logger;
+import org.transept.alignment.GapColumnCompactor;
+import org.transept.alignment.GapIntervals;
 import org.transept.alignment.Msa;
 import org.transept.io.FastaAlignmentReader;
 import org.transept.io.FastaAlignmentWriter;
@@ -30,7 +35,7 @@ import org.transept.structure.StructureLoader;
  *
  * @param problem problem with the configured objectives
  * @param structures structures and mapping report of every protein
- * @param seeds seed alignments, in the configured order
+ * @param seeds distinct dataset alignments in file order or internal fallback alignments
  * @param datasetRevision content revision of the common dataset inputs
  */
 public record Experiment(
@@ -64,8 +69,8 @@ public record Experiment(
    * @param configuration run configuration
    * @return the loaded experiment
    * @throws IOException if a file cannot be read
-   * @throws InvalidInputFileException if a file is missing or inconsistent; every configured
-   *     seed must exist and match the proteins
+   * @throws InvalidInputFileException if required inputs are inconsistent or no supplied
+   *     FASTA file matches the proteins
    */
   public static Experiment load(RunConfiguration configuration) throws IOException {
     requireFile(configuration.topologyFile(), "topology file");
@@ -124,7 +129,7 @@ public record Experiment(
     // inspect all of them; configured method names (including "internal") do not
     // restrict which precomputed alignments are considered.
     List<Path> files =
-        Files.isDirectory(directory) ? PrecomputedAlignments.list(directory) : List.of();
+        Files.notExists(directory) ? List.of() : PrecomputedAlignments.list(directory);
 
     if (files.isEmpty()) {
       LOGGER.info("No precomputed FASTA files found in " + directory
@@ -133,33 +138,34 @@ public record Experiment(
     }
 
     List<SeedAlignment> seeds = new ArrayList<>();
+    Set<List<GapIntervals>> seen = new HashSet<>();
     int invalid = 0;
     int duplicates = 0;
     LOGGER.info("Validating all " + files.size() + " precomputed FASTA files in " + directory);
 
     for (Path file : files) {
       String method = PrecomputedAlignments.methodName(file, configuration.dataset());
+      String hash = sha256(file);
+      Msa alignment;
       try {
-        Msa alignment = reader.read(file, proteins);
-        SeedAlignment candidate =
-            seed(method, file, alignment, "file", configuration.repairSeeds());
-
-        boolean duplicate =
-            seeds.stream()
-                .anyMatch(
-                    existing ->
-                        existing.alignment().rows().equals(candidate.alignment().rows()));
-        if (duplicate) {
-          duplicates++;
-          LOGGER.info("Skipping duplicate precomputed alignment: " + file.getFileName());
-        } else {
-          seeds.add(candidate);
-          LOGGER.info("Accepted precomputed alignment: " + file.getFileName());
-        }
-      } catch (IOException | RuntimeException exception) {
+        alignment = reader.read(file, proteins);
+      } catch (InvalidInputFileException | CharacterCodingException exception) {
         invalid++;
         LOGGER.warning("Skipping invalid precomputed alignment " + file.getFileName()
             + ": " + exception.getMessage());
+        continue;
+      }
+      SeedAlignment candidate =
+          seed(method, file, alignment, "file", configuration.repairSeeds());
+      if (!hash.equals(candidate.sha256())) {
+        throw new InvalidInputFileException("Seed file changed while loading: " + file);
+      }
+      if (seen.add(GapColumnCompactor.compact(candidate.alignment().rows()))) {
+        seeds.add(candidate);
+        LOGGER.info("Accepted precomputed alignment: " + file.getFileName());
+      } else {
+        duplicates++;
+        LOGGER.info("Skipping duplicate precomputed alignment: " + file.getFileName());
       }
     }
 

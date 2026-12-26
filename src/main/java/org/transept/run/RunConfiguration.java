@@ -18,7 +18,7 @@ import org.transept.structure.MappingPolicy;
  *
  * @param dataRoot root of the dataset ({@code .../GPCRdb})
  * @param dataset dataset name, e.g. {@code classF}
- * @param seedMethods tools whose precomputed alignments seed the population, in order
+ * @param seedMethods legacy request retained for compatibility, ignored during discovery
  * @param runDirectory output directory of the run; must not exist
  * @param randomSeed seed of the global jMetal generator
  * @param algorithm algorithm parameters
@@ -76,8 +76,7 @@ public record RunConfiguration(
    *
    * @param dataRoot root of the dataset
    * @param dataset dataset name
-   * @param seedMethods tools whose precomputed alignments seed the population ({@code internal}
-   *     for seeds computed by the tool)
+   * @param seedMethods legacy request retained for compatibility, ignored during discovery
    * @param runDirectory output directory of the run; must not exist
    * @param randomSeed seed of the global jMetal generator
    * @param algorithm algorithm parameters
@@ -122,8 +121,7 @@ public record RunConfiguration(
    *
    * @param dataRoot root of the dataset
    * @param dataset dataset name
-   * @param seedMethods tools whose precomputed alignments seed the population ({@code internal}
-   *     for seeds computed by the tool)
+   * @param seedMethods legacy request retained for compatibility, ignored during discovery
    * @param runDirectory output directory of the run; must not exist
    * @param randomSeed seed of the global jMetal generator
    * @param algorithm algorithm parameters
@@ -166,7 +164,7 @@ public record RunConfiguration(
    *
    * @param dataRoot root of the dataset
    * @param dataset dataset name
-   * @param seedMethods tools whose precomputed alignments seed the population
+   * @param seedMethods legacy request retained for compatibility, ignored during discovery
    * @param runDirectory output directory of the run; must not exist
    * @param randomSeed seed of the global jMetal generator
    * @param algorithm algorithm parameters
@@ -205,7 +203,7 @@ public record RunConfiguration(
    *
    * @param dataRoot root of the dataset
    * @param dataset dataset name
-   * @param seedMethods tools whose precomputed alignments seed the population
+   * @param seedMethods legacy request retained for compatibility, ignored during discovery
    * @param runDirectory output directory of the run; must not exist
    * @param randomSeed seed of the global jMetal generator
    * @param algorithm algorithm parameters

@@ -121,11 +121,6 @@ public final class SeededPopulationCreation implements SolutionsCreation<MsaSolu
     for (Msa seed : distinctSeeds()) {
       population.add(problem.createSolution(seed));
     }
-    if (population.size() < populationSize && population.size() < 2) {
-      throw new IllegalArgumentException(
-          "At least two distinct seed alignments are needed to fill a population of "
-              + populationSize);
-    }
     fillWithDistinctChildren(
         population, new TmSafeSinglePointCrossover(1.0, cutCandidates, random));
     return population;
@@ -163,7 +158,9 @@ public final class SeededPopulationCreation implements SolutionsCreation<MsaSolu
       List<MsaSolution> population, TmSafeSinglePointCrossover crossover) {
     Set<List<GapIntervals>> seen = new HashSet<>();
     population.forEach(member -> seen.add(compacted(member)));
-    int attempts = DISTINCT_ATTEMPTS_PER_MEMBER * (populationSize - population.size());
+    // A single distinct seed has no second parent. Use the usual mutation fallback directly.
+    int attempts = population.size() < 2
+        ? 0 : DISTINCT_ATTEMPTS_PER_MEMBER * (populationSize - population.size());
     while (population.size() < populationSize && attempts > 0) {
       for (MsaSolution child : crossover.execute(randomParents(population))) {
         if (population.size() < populationSize && seen.add(compacted(child))) {

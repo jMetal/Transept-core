@@ -26,7 +26,6 @@ import org.transept.run.Json;
 import org.transept.run.RunConfiguration;
 import org.transept.run.RunDirectoryExistsException;
 import org.transept.seed.InternalSeedStore;
-import org.transept.seed.InternalSeeds;
 import org.transept.structure.MappingPolicy;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -39,7 +38,9 @@ import picocli.CommandLine.Option;
 @Command(
     name = "run",
     mixinStandardHelpOptions = true,
-    description = "Align one dataset and write the final population.")
+    description =
+        "Align one dataset using all valid distinct precomputed FASTA files. "
+            + "Use internal seeds only if there are no FASTA files.")
 public final class RunCommand implements Callable<Integer> {
 
   /** Name of the error report written to the run directory when a run fails. */
@@ -54,15 +55,9 @@ public final class RunCommand implements Callable<Integer> {
   @Option(names = "--dataset", required = true, description = "Dataset name, e.g. classF.")
   String dataset;
 
-  @Option(
-      names = "--seeds",
-      split = ",",
-      defaultValue = InternalSeeds.NAME,
-      description =
-          "Seed alignments of the population: tools whose precomputed alignments are in the"
-              + " dataset, e.g. mafft,kalign, and/or internal (up to 10 alignments computed by the"
-              + " tool with BioJava). Default: ${DEFAULT-VALUE}.")
-  List<String> seeds;
+  // Older clients send a method list. It cannot override dataset discovery.
+  @Option(names = "--seeds", hidden = true, split = ",")
+  List<String> legacySeeds;
 
   @Option(
       names = "--repair-seeds",
@@ -207,11 +202,14 @@ public final class RunCommand implements Callable<Integer> {
     Path runDirectory = outputRoot.resolve("ejecuciones").resolve(dataset).resolve(runId);
     int status = 0;
     try {
+      if (legacySeeds != null) {
+        System.err.println("Ignoring deprecated --seeds. Seed selection is automatic.");
+      }
       RunConfiguration configuration =
           new RunConfiguration(
               dataRoot,
               dataset,
-              seeds,
+              List.of("auto"),
               runDirectory,
               seed,
               new AlgorithmConfiguration(

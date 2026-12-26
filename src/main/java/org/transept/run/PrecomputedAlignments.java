@@ -50,6 +50,7 @@ public final class PrecomputedAlignments {
   public static List<Path> list(Path directory) throws IOException {
     try (Stream<Path> listing = Files.list(directory)) {
       return listing
+          .filter(Files::isRegularFile)
           .filter(
               path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(EXTENSION))
           .sorted()
