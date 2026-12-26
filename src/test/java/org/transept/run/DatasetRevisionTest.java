@@ -133,6 +133,23 @@ class DatasetRevisionTest {
     }
 
     @Test
+    @DisplayName("given a v2 reference, when read, then its content is hashed")
+    void givenV2Reference_whenRead_thenContentIsHashed() throws IOException {
+      String content = ">prot0_synth\nMKT\n";
+      Path folder = Files.createDirectories(dataRoot.resolve("GPCRdb_reference_alignments"));
+      Files.writeString(folder.resolve("synthetic.fasta"), content);
+
+      DatasetRevision actual = read(dataRoot);
+
+      Path legacy = Files.createDirectories(dataRoot.resolve("reference_alignments"));
+      Files.writeString(legacy.resolve("synthetic.fasta"), content);
+      assertEquals(actual, read(dataRoot));
+
+      Files.writeString(legacy.resolve("synthetic.fasta"), content + "\n");
+      assertNotEquals(actual.sha256(), read(dataRoot).sha256());
+    }
+
+    @Test
     @DisplayName("given a missing PDB file, when read, then its entry is a dash")
     void givenMissingPdb_whenRead_thenEntryIsDash() throws IOException {
       // Arrange
