@@ -31,11 +31,9 @@ import org.transept.structure.StructureLoader;
  * @param problem problem with the configured objectives
  * @param structures structures and mapping report of every protein
  * @param seeds seed alignments, in the configured order
- * @param datasetRevision content revision of the common dataset inputs
  */
 public record Experiment(
-    StructuralMsaProblem problem, ProteinStructures structures, List<SeedAlignment> seeds,
-    DatasetRevision datasetRevision) {
+    StructuralMsaProblem problem, ProteinStructures structures, List<SeedAlignment> seeds) {
 
   private static final Logger LOGGER = Logger.getLogger(Experiment.class.getName());
 
@@ -69,16 +67,7 @@ public record Experiment(
    */
   public static Experiment load(RunConfiguration configuration) throws IOException {
     requireFile(configuration.topologyFile(), "topology file");
-    final String topologyHash = sha256(configuration.topologyFile());
     ProteinSet proteins = new ThreeLineTopologyReader().read(configuration.topologyFile());
-    final DatasetRevision revision = DatasetRevision.read(configuration, proteins);
-    return loadAfterTopology(configuration, proteins, topologyHash, revision);
-  }
-
-  // Keep the original hashes until the structures and seeds have both been loaded.
-  static Experiment loadAfterTopology(
-      RunConfiguration configuration, ProteinSet proteins, String topologyHash,
-      DatasetRevision revision) throws IOException {
     Path pdbDirectory = configuration.pdbDirectory();
     ProteinStructures structures =
         new StructureLoader(configuration.mappingPolicy())
@@ -86,16 +75,6 @@ public record Experiment(
                 proteins,
                 configuration.distanceDirectory(),
                 Files.isDirectory(pdbDirectory) ? Optional.of(pdbDirectory) : Optional.empty());
-    if (structures.usableCount() < 2) {
-      throw new InvalidInputFileException(
-          "lDDT requires at least two usable protein structures; found "
-              + structures.usableCount());
-    }
-    List<SeedAlignment> seeds = loadSeeds(configuration, proteins);
-    if (seeds.stream().noneMatch(seed ->
-        structures.hasComparableContact(seed.alignment(), configuration.lddtCutoff()))) {
-      throw new InvalidInputFileException("No seed contains a comparable local structural contact");
-    }
     StructuralMsaProblem problem =
         new StructuralMsaProblem(
             configuration.dataset(),
@@ -103,11 +82,7 @@ public record Experiment(
             configuration
                 .objectives()
                 .create(proteins, structures, configuration.lddtCutoff()));
-    if (!topologyHash.equals(revision.files().get("topology"))
-        || !revision.equals(DatasetRevision.read(configuration, proteins))) {
-      throw new InvalidInputFileException("Dataset inputs changed while loading the experiment");
-    }
-    return new Experiment(problem, structures, seeds, revision);
+    return new Experiment(problem, structures, loadSeeds(configuration, proteins));
   }
 
   /** Returns the seed alignments without provenance. */
@@ -118,28 +93,60 @@ public record Experiment(
   private static List<SeedAlignment> loadSeeds(RunConfiguration configuration, ProteinSet proteins)
       throws IOException {
     FastaAlignmentReader reader = new FastaAlignmentReader();
-    List<SeedAlignment> seeds = new ArrayList<>();
-    for (String method : configuration.seedMethods()) {
-      if (InternalSeeds.NAME.equals(method)) {
-        seeds.addAll(internalSeeds(configuration, proteins));
-        continue;
-      }
-      Path file =
-          PrecomputedAlignments.find(
-                  configuration.precomputedDirectory(), configuration.dataset(), method)
-              .orElseThrow(
-                  () ->
-                      new InvalidInputFileException(
-                          "No unique seed alignment of '" + method + "' in "
-                              + configuration.precomputedDirectory()));
-      String expectedHash = sha256(file);
-      SeedAlignment loaded =
-          seed(method, file, reader.read(file, proteins), "file", configuration.repairSeeds());
-      if (!expectedHash.equals(loaded.sha256())) {
-        throw new InvalidInputFileException("Seed changed while loading: " + file);
-      }
-      seeds.add(loaded);
+    Path directory = configuration.precomputedDirectory();
+
+    // The dataset directory is the source of truth. If it contains FASTA files,
+    // inspect all of them; configured method names (including "internal") do not
+    // restrict which precomputed alignments are considered.
+    List<Path> files =
+        Files.isDirectory(directory) ? PrecomputedAlignments.list(directory) : List.of();
+
+    if (files.isEmpty()) {
+      LOGGER.info("No precomputed FASTA files found in " + directory
+          + "; falling back to BioJava/internal seed generation.");
+      return internalSeeds(configuration, proteins);
     }
+
+    List<SeedAlignment> seeds = new ArrayList<>();
+    int invalid = 0;
+    int duplicates = 0;
+    LOGGER.info("Validating all " + files.size() + " precomputed FASTA files in " + directory);
+
+    for (Path file : files) {
+      String method = PrecomputedAlignments.methodName(file, configuration.dataset());
+      try {
+        Msa alignment = reader.read(file, proteins);
+        SeedAlignment candidate =
+            seed(method, file, alignment, "file", configuration.repairSeeds());
+
+        boolean duplicate =
+            seeds.stream()
+                .anyMatch(existing -> existing.alignment().rows().equals(candidate.alignment().rows()));
+        if (duplicate) {
+          duplicates++;
+          LOGGER.info("Skipping duplicate precomputed alignment: " + file.getFileName());
+        } else {
+          seeds.add(candidate);
+          LOGGER.info("Accepted precomputed alignment: " + file.getFileName());
+        }
+      } catch (IOException | RuntimeException exception) {
+        invalid++;
+        LOGGER.warning("Skipping invalid precomputed alignment " + file.getFileName()
+            + ": " + exception.getMessage());
+      }
+    }
+
+    if (seeds.isEmpty()) {
+      throw new InvalidInputFileException(
+          "The precomputed directory contains " + files.size()
+              + " FASTA file(s), but none is valid and distinct: " + directory
+              + ". BioJava fallback is only used when the directory has no FASTA files.");
+    }
+
+    LOGGER.info("Precomputed alignment summary for " + configuration.dataset()
+        + ": files=" + files.size() + ", accepted=" + seeds.size()
+        + ", invalid=" + invalid + ", duplicates=" + duplicates
+        + ". No BioJava/internal seeds generated.");
     return List.copyOf(seeds);
   }
 
