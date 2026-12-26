@@ -285,15 +285,46 @@ class CliTest {
     }
 
     @Test
-    @DisplayName("given an unknown seed method, when running, then an error report is written")
-    void givenUnknownSeedMethod_whenRunning_thenErrorReportIsWritten() throws IOException {
+    @DisplayName("given only invalid FASTA files, when running, then fail without BioJava")
+    void givenInvalidFiles_whenRunning_thenErrorReportIsWritten() throws IOException {
+      // Arrange
+      Path folder = emptyPrecomputed();
+      Files.writeString(folder.resolve("broken.fasta"), ">unknown\nAAA\n");
+
       // Act
-      int status = TranseptCli.execute(runArguments("run3", "left,unknown"));
+      int status = TranseptCli.execute(runArguments("run3"));
 
       // Assert
-      Path error = outputRoot.resolve("ejecuciones/synthetic/run3").resolve(RunCommand.ERROR_FILE);
+      Path run = outputRoot.resolve("ejecuciones/synthetic/run3");
       assertEquals(1, status);
-      assertTrue(Files.readString(error).contains("unknown"));
+      assertTrue(Files.readString(run.resolve(RunCommand.ERROR_FILE)).contains("none is valid"));
+      assertFalse(Files.exists(run.resolve("seeds")));
+    }
+
+    @Test
+    @DisplayName("given legacy methods, when running, then they cannot restrict the dataset")
+    void givenLegacyMethods_whenRunning_thenAllDatasetFilesAreUsed() throws IOException {
+      // Act
+      int status = TranseptCli.execute(runArguments("legacy", "internal,left,unknown"));
+
+      // Assert
+      assertEquals(0, status);
+      assertDatasetSeeds(outputRoot.resolve("ejecuciones/synthetic/legacy"));
+    }
+
+    private void assertDatasetSeeds(Path run) throws IOException {
+      String metadata = Files.readString(run.resolve("metadata.json"));
+      for (String method : SyntheticDataset.SEED_METHODS) {
+        assertTrue(metadata.contains("\"method\":\"" + method + "\""), metadata);
+      }
+      assertFalse(metadata.contains("\"method\":\"internal:"), metadata);
+      assertFalse(Files.exists(run.resolve("seeds")));
+    }
+
+    private Path emptyPrecomputed() throws IOException {
+      Path folder = dataRoot.resolve("precomputed/synthetic");
+      Files.move(folder, directory.resolve("original"));
+      return Files.createDirectory(folder);
     }
 
     @Test
@@ -350,30 +381,20 @@ class CliTest {
     }
 
     @Test
-    @DisplayName("given internal and repaired seeds, when running, then the seeds are recorded")
-    void givenInternalAndRepairedSeeds_whenRunning_thenTheSeedsAreRecorded() throws IOException {
-      // Act: the synthetic seeds left and right are repaired too
-      int status =
-          TranseptCli.execute(
-              "run",
-              "--data-root", dataRoot.toString(),
-              "--dataset", SyntheticDataset.NAME,
-              "--seeds", "internal,left",
-              "--repair-seeds",
-              "--output-root", outputRoot.toString(),
-              "--run-id", "internal",
-              "--seed", "3",
-              "--max-evaluations", "50",
-              "--population-size", "20");
+    @DisplayName("given no method option, when running, then all dataset seeds are recorded")
+    void givenNoMethodOption_whenRunning_thenAllDatasetSeedsAreRecorded() throws IOException {
+      // Act
+      int status = TranseptCli.execute(withOptions(runArguments("auto"), "--repair-seeds"));
 
       // Assert
-      Path run = outputRoot.resolve("ejecuciones/synthetic/internal");
-      String metadata = Files.readString(run.resolve("metadata.json"));
       assertEquals(0, status);
-      assertTrue(metadata.contains("\"method\":\"internal:biojava-g20x2\""), metadata);
-      assertTrue(metadata.contains("\"repairedGapRuns\":"), metadata);
-      assertTrue(Files.isRegularFile(run.resolve("seeds/biojava-g20x2.fasta")));
-      assertTrue(Files.readString(run.resolve("config.json")).contains("\"repairSeeds\":true"));
+      Path run = outputRoot.resolve("ejecuciones/synthetic/auto");
+      assertDatasetSeeds(run);
+      String metadata = Files.readString(run.resolve("metadata.json"));
+      assertTrue(metadata.contains("\"repairedGapRuns\":1"), metadata);
+      String config = Files.readString(run.resolve("config.json"));
+      assertTrue(config.contains("\"repairSeeds\":true"), config);
+      assertTrue(config.contains("\"seedMethods\":[\"auto\"]"), config);
     }
 
     @ParameterizedTest(name = "{0}: repaired = {1}")
@@ -422,22 +443,15 @@ class CliTest {
               "--output-root", outputRoot.toString(),
               "--count", "3");
 
-      // Act: the synthetic proteins are so short that every setting gives the same alignment, so
-      // a seed of the dataset is added to fill the population
-      int status =
-          TranseptCli.execute(
-              "run",
-              "--data-root", dataRoot.toString(),
-              "--dataset", SyntheticDataset.NAME,
-              "--output-root", outputRoot.toString(),
-              "--seeds", "internal,left",
-              "--run-id", "precomputed",
-              "--seed", "3",
-              "--max-evaluations", "50",
-              "--population-size", "20");
+      assertEquals(0, prepared);
+
+      // Act: the cache is used only when the dataset has no FASTA files.
+      assertEquals(0, TranseptCli.execute(runArguments("priority")));
+      assertDatasetSeeds(outputRoot.resolve("ejecuciones/synthetic/priority"));
+      emptyPrecomputed();
+      int status = TranseptCli.execute(runArguments("precomputed"));
 
       // Assert
-      assertEquals(0, prepared);
       assertEquals(0, status);
       assertTrue(
           Files.isRegularFile(outputRoot.resolve("internal_seeds/synthetic/manifest.tsv")));
@@ -631,9 +645,10 @@ class CliTest {
     void givenMissingSeedDirectory_whenRunning_thenSeedsAreComputed() throws IOException {
       // Arrange
       Path missing = directory.resolve("absent");
+      Files.delete(emptyPrecomputed());
 
       // Act
-      int status = TranseptCli.execute(withOptions(runArguments("fallback", "internal,left"),
+      int status = TranseptCli.execute(withOptions(runArguments("fallback"),
           "--internal-seeds-directory", missing.toString()));
 
       // Assert
@@ -641,6 +656,8 @@ class CliTest {
       Path run = outputRoot.resolve("ejecuciones/synthetic/fallback");
       String metadata = Files.readString(run.resolve("metadata.json"));
       assertTrue(metadata.contains("\"origin\":\"computed\""), metadata);
+      assertTrue(metadata.contains("\"method\":\"internal:biojava-g20x2\""), metadata);
+      assertTrue(Files.isRegularFile(run.resolve("seeds/biojava-g20x2.fasta")));
       assertFalse(Files.exists(missing));
     }
 
@@ -648,6 +665,7 @@ class CliTest {
     @DisplayName("given a prepared seed directory, when running elsewhere, then the run uses it")
     void givenPreparedSeedDirectory_whenRunningElsewhere_thenTheRunUsesIt() throws IOException {
       // Arrange: seeds prepared in another output root
+      emptyPrecomputed();
       Path prepared = directory.resolve("prepared");
       int preparedStatus =
           TranseptCli.execute(
@@ -658,11 +676,11 @@ class CliTest {
               "--count", "3");
 
       // Act
-      int without = TranseptCli.execute(runArguments("computed", "internal,left"));
+      int without = TranseptCli.execute(runArguments("computed"));
       int with =
           TranseptCli.execute(
               withOptions(
-                  runArguments("reused", "internal,left"),
+                  runArguments("reused"),
                   "--internal-seeds-directory",
                   prepared.resolve("internal_seeds/synthetic").toString()));
 
@@ -695,11 +713,14 @@ class CliTest {
     }
 
     private String[] runArguments(String runId, String seeds) {
+      return withOptions(runArguments(runId), "--seeds", seeds);
+    }
+
+    private String[] runArguments(String runId) {
       return new String[] {
         "run",
         "--data-root", dataRoot.toString(),
         "--dataset", SyntheticDataset.NAME,
-        "--seeds", seeds,
         "--output-root", outputRoot.toString(),
         "--run-id", runId,
         "--seed", "7",

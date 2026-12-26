@@ -84,15 +84,21 @@ class AlgorithmTest {
     }
 
     @Test
-    @DisplayName("given a single distinct seed and a larger population, when creating, then fail")
-    void givenSingleSeedAndLargerPopulation_whenCreating_thenIllegalArgumentExceptionIsThrown() {
+    @DisplayName("given one distinct seed, when creating, then fill from mutated copies")
+    void givenOneDistinctSeed_whenCreating_thenFillFromMutatedCopies() {
       // Arrange
       SeededPopulationCreation creation =
           new SeededPopulationCreation(
               problem, List.of(seeds.get(0), seeds.get(0)), 4, new SeededRandom(1), mutation());
 
-      // Act & Assert
-      assertThrows(IllegalArgumentException.class, creation::create);
+      // Act
+      List<MsaSolution> population = creation.create();
+
+      // Assert
+      assertEquals(1, creation.distinctSeeds().size());
+      assertEquals(4, population.size());
+      assertEquals(seeds.getFirst().rows(), population.getFirst().variables());
+      assertTrue(population.stream().map(MsaSolution::variables).distinct().count() > 1);
     }
 
     @Test

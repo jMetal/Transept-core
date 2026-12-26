@@ -57,7 +57,10 @@ class BenchmarkLoadIT {
     Experiment experiment = Experiment.load(configuration);
 
     // Assert
-    assertEquals(1, experiment.seedAlignments().size());
+    assertTrue(experiment.seeds().stream().anyMatch(seed -> seed.method().equals("mafft")));
+    assertTrue(experiment.seeds().stream().allMatch(seed -> seed.origin().equals("file")));
+    assertEquals(experiment.seeds().size(),
+        experiment.seedAlignments().stream().map(msa -> msa.rows()).distinct().count());
     assertTrue(experiment.structures().usableCount() >= 2);
     assertEquals(HASH_LENGTH, experiment.datasetRevision().sha256().length());
   }

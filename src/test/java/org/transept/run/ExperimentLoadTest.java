@@ -55,7 +55,32 @@ class ExperimentLoadTest {
     // Assert
     var proteins = new ThreeLineTopologyReader().read(configuration.topologyFile());
     assertEquals(DatasetRevision.read(configuration, proteins), experiment.datasetRevision());
-    assertEquals(2, experiment.seedAlignments().size());
+    assertEquals(SyntheticDataset.SEED_METHODS,
+        experiment.seeds().stream().map(Experiment.SeedAlignment::method).toList());
+  }
+
+  @Test
+  @DisplayName("given mixed files, when loading, then only distinct valid FASTA files remain")
+  void givenMixedFiles_whenLoading_thenOnlyDistinctValidFilesRemain() throws IOException {
+    // Arrange: add a column of gaps to an otherwise identical seed.
+    var configuration = configuration(15f);
+    Path folder = configuration.precomputedDirectory();
+    Path left = folder.resolve("left_synthetic.fasta");
+    var padded = Files.readAllLines(left).stream()
+        .map(line -> line.startsWith(">") ? line : line + "-").toList();
+    Files.write(folder.resolve("z_padded.fasta"), padded);
+    Files.copy(left, folder.resolve("z_duplicate.fasta"));
+    Files.writeString(folder.resolve("bad.fasta"), ">prot0_synth\nAAA\n");
+    Files.move(folder.resolve("true_synthetic.fasta"), folder.resolve("unlisted.FASTA"));
+
+    // Act
+    Experiment experiment = Experiment.load(configuration);
+
+    // Assert
+    assertEquals(List.of("left", "right", "unlisted"),
+        experiment.seeds().stream().map(Experiment.SeedAlignment::method).toList());
+    assertTrue(experiment.seeds().stream().allMatch(seed -> seed.origin().equals("file")));
+    assertEquals(Experiment.sha256(left), experiment.seeds().getFirst().sha256());
   }
 
   @Test
@@ -129,7 +154,8 @@ class ExperimentLoadTest {
     Experiment experiment = Experiment.load(configuration(15f));
 
     // Assert
-    assertEquals(2, experiment.seedAlignments().size());
+    assertEquals(SyntheticDataset.SEED_METHODS,
+        experiment.seeds().stream().map(Experiment.SeedAlignment::method).toList());
     assertTrue(experiment.datasetRevision().files().get("reference").matches("[0-9a-f]{64}"));
   }
 

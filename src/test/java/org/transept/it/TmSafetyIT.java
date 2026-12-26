@@ -39,6 +39,8 @@ class TmSafetyIT {
   @BeforeEach
   void setUp() throws IOException {
     dataRoot = SyntheticDataset.write(directory.resolve("GPCRdb"));
+    // Provide only the two terminally padded alignments for this experiment.
+    Files.delete(dataRoot.resolve("precomputed/synthetic/true_synthetic.fasta"));
   }
 
   @ParameterizedTest
