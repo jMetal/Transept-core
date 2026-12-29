@@ -46,18 +46,18 @@ The small Retinal example is also included in Transept's `examples/Data/`.
 
 ```bash
 mvn clean verify     # unit + integration tests, Checkstyle, JaCoCo; must pass before committing
-mvn clean package    # target/transept-core-0.9-jar-with-dependencies.jar
+mvn clean package    # target/transept-core-1.0.0-jar-with-dependencies.jar
 GPCR_DATASET=../Dataset_Structural_GPCRs/GPCRdb mvn verify   # historical v1 real-data ITs
 ```
 
 The JAR runs the picocli command line (`cli.TranseptCli`):
 
 ```bash
-java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
+java -jar target/transept-core-1.0.0-jar-with-dependencies.jar run \
   --data-root ../Dataset_Structural_GPCRs/Data --dataset Retinal \
   --output-root results --run-id seed_000 --seed 0 \
   --max-evaluations 10000 --population-size 100 --threads 4
-java -jar target/transept-core-0.9-jar-with-dependencies.jar baseline \
+java -jar target/transept-core-1.0.0-jar-with-dependencies.jar baseline \
   --data-root ../Dataset_Structural_GPCRs/Data --datasets Retinal --output baselines.csv
 ```
 

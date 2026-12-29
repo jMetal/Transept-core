@@ -6,6 +6,8 @@ All notable changes to Transept core are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - Pending release
+
 ### Added
 
 - Include v2 benchmark GPCRdb reference alignments in the input revision digest, preserving

@@ -6,7 +6,7 @@ Transept core is the engine of [Transept](https://github.com/jMetal/Transept), a
 aligning transmembrane proteins such as G protein-coupled receptors (GPCRs). It is a Java command
 line that can be used on its own or driven by the Transept graphical interface.
 
-> **Version 0.9.** Options, output formats and defaults may still change before 1.0. Please report
+> **Target version 1.0.0.** Please report
 > problems and suggestions in the [issues](https://github.com/jMetal/Transept-core/issues).
 
 ## What it does
@@ -77,17 +77,17 @@ for the exact contracts shared with the graphical interface.
 
 Requirements: Java 21 or later.
 
-Download or build the current `transept-core-0.9-jar-with-dependencies.jar` (see below).
+Download or build the current `transept-core-1.0.0-jar-with-dependencies.jar` (see below).
 The core repository does not bundle the benchmark; for the small demonstration you can use the
 Retinal panel included in [Transept](https://github.com/jMetal/Transept) instead of downloading
 the full dataset. With the repositories side by side:
 
 ```bash
-java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
+java -jar target/transept-core-1.0.0-jar-with-dependencies.jar run \
   --data-root ../Transept/examples/Data \
   --dataset Retinal \
   --output-root results --run-id first --seed 1 \
-  --max-evaluations 500 --population-size 20
+  --max-evaluations 500 --population-size 100
 ```
 
 The run writes alignments and objective values to `results/ejecuciones/Retinal/first/`.
@@ -100,18 +100,18 @@ picocli) is downloaded from Maven Central.
 
 ```bash
 git clone https://github.com/jMetal/Transept-core.git && cd Transept-core
-mvn clean package -DskipTests      # target/transept-core-0.9-jar-with-dependencies.jar
+mvn clean package -DskipTests      # target/transept-core-1.0.0-jar-with-dependencies.jar
 ```
 
 ### As a dependency
 
-Transept core is published in Maven Central as `org.uma.jmetal:transept-core`:
+After installation with `mvn install`, use the local coordinates `org.uma.jmetal:transept-core`:
 
 ```xml
 <dependency>
   <groupId>org.uma.jmetal</groupId>
   <artifactId>transept-core</artifactId>
-  <version>0.9</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 
@@ -172,10 +172,10 @@ datasets and takes precedence if both reference files exist.
 From the Transept-core directory (with the benchmark cloned alongside it), use:
 
 ```bash
-java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
+java -jar target/transept-core-1.0.0-jar-with-dependencies.jar run \
   --data-root ../Dataset_Structural_GPCRs/Data --dataset Retinal \
   --output-root results --run-id benchmark-01 --seed 1 \
-  --max-evaluations 500 --population-size 20
+  --max-evaluations 500 --population-size 100
 ```
 
 The smaller included GUI example needs no full benchmark download. For custom data see

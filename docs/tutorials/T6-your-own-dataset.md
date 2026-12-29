@@ -138,7 +138,7 @@ it first tries crossover. Invalid files and duplicates are listed in the log.
 Run a short search first:
 
 ```bash
-java -jar target/transept-core-0.9-jar-with-dependencies.jar run \
+java -jar target/transept-core-1.0.0-jar-with-dependencies.jar run \
   --data-root MyRoot --dataset mydata \
   --output-root results --run-id check --seed 1 \
   --max-evaluations 200 --population-size 20
